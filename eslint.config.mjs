@@ -6,6 +6,15 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    files: ["scripts/**/*.cjs"],
+    rules: {
+      // These Node deployment utilities intentionally use CommonJS.
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
+  {
+    // Match the extensions where Next registers its accessibility plugin.
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
     rules: {
       "jsx-a11y/autocomplete-valid": "error",
       "jsx-a11y/click-events-have-key-events": "error",
@@ -24,6 +33,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "cpanel-deploy/**",
     "next-env.d.ts",
   ]),
 ]);

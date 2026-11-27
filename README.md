@@ -4,7 +4,7 @@ Next.js application for public vacancies, candidate accounts, applications, and 
 
 ## Requirements
 
-- Node.js 20 LTS or later
+- Node.js 22 LTS (22.13 or later) or Node.js 24+; cPanel uses Node.js 22
 - npm
 - A running Jobs Lounge backend
 
@@ -83,3 +83,18 @@ The frontend is deployed as its own cPanel Application Manager app. It is not pa
 See [the cPanel deployment guide](./docs/cpanel-deployment.md) for the complete setup and cutover checklist.
 
 Do not point production at Render or another legacy API origin.
+
+## Dependency security
+
+Commit `package.json` and `package-lock.json` together. After updating them, run
+`npm ci`, `npm audit`, `npm audit --omit=dev`, `npm run test:unit` and
+`npm run build:cpanel`. Keep `next`, `@next/third-parties` and `eslint-config-next`
+on matching releases. The frontend deployment uploads the built standalone
+runtime, including its dependencies; rebuild the bundle before deploying fixes.
+Vite is explicitly kept on its patched 7.x line for Vitest 4 compatibility.
+
+The scoped `@tailwindcss/typography > postcss-selector-parser` override uses
+patched 6.1.5 for GHSA-rj75-hqrm-r3gf because typography pins affected 6.0.10.
+It retains the parser's existing major version. Remove the override when the
+plugin updates its dependency. Avoid `npm audit fix --force`, which can
+downgrade the typography plugin instead of fixing its pinned parser.

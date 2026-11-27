@@ -5,6 +5,7 @@ import {
     NIGERIAN_STATE_OPTIONS,
 } from '@/constants/nigeria'
 import {
+    MAX_JOB_LOCATIONS,
     buildJobLocation,
     locationToFormValue,
     validateJobLocations,
@@ -49,6 +50,10 @@ describe('job location form helpers', () => {
         })
         expect(validateJobLocations(['Lagos', ' lagos ']).error).toMatch(/different/i)
         expect(validateJobLocations(['Lagos', '']).error).toMatch(/every vacancy location/i)
-        expect(validateJobLocations(['A', 'B', 'C', 'D', 'E']).error).toMatch(/one and 4/i)
+        const maximumLocations = Array.from({ length: MAX_JOB_LOCATIONS }, (_, index) => `Location ${index + 1}`)
+        expect(validateJobLocations(maximumLocations).error).toBeUndefined()
+        expect(validateJobLocations([...maximumLocations, 'One too many']).error)
+            .toContain(`one and ${MAX_JOB_LOCATIONS}`)
+        expect(validateJobLocations([]).error).toContain(`one and ${MAX_JOB_LOCATIONS}`)
     })
 })
