@@ -682,6 +682,28 @@ export type ApplicationExportRequestFilters = {
 
 export type ApplicationExportRequestResponse = PaginatedResponse<ApplicationExportRequest>
 
+export type ApplicationExportHistoryType = 'comprehensive' | 'vacancy-summary' | 'recruitment-analytics'
+
+export type ApplicationExportHistoryEntry = {
+  id: string
+  type: ApplicationExportHistoryType
+  generatedAt: string
+  staff: { id: string | null; name: string | null; role: string | null }
+  approval: 'approved-request' | 'not-required' | 'super-admin-direct'
+  scope: string | null
+  recordCount: number | null
+}
+
+export type ApplicationExportHistoryFilters = {
+  page?: number
+  limit?: number
+  type?: ApplicationExportHistoryType
+}
+
+export type ApplicationExportHistoryResponse = PaginatedResponse<ApplicationExportHistoryEntry> & {
+  retentionDays: number | null
+}
+
 export type AdminJobView = 'all' | 'my' | 'open' | 'draft' | 'closed' | 'deadline-passed' | 'archived'
 export type AdminJobSort = 'newest' | 'oldest' | 'deadline' | 'applicants'
 

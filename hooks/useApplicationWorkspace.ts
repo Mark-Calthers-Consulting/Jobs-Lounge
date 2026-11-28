@@ -12,6 +12,7 @@ import {
   fetchApplicationDetail,
   fetchApplicationFilterOptions,
   fetchApplicationExportRequests,
+  fetchApplicationExportHistory,
   fetchApplicationJobSummary,
   fetchApplicationJobs,
   fetchApplicationsOverview,
@@ -22,6 +23,7 @@ import {
 import type {
   ApplicationJobDirectoryFilters,
   ApplicationExportRequestFilters,
+  ApplicationExportHistoryFilters,
   ApplicationWorkspaceFilters,
   AnalyticsPeriodSelection,
 } from '@/types/types'
@@ -57,9 +59,15 @@ export const useApplicationJobs = (filters: ApplicationJobDirectoryFilters) => u
   queryFn: () => fetchApplicationJobs(filters),
 })
 
-export const useApplicationExportRequests = (filters: ApplicationExportRequestFilters) => useQuery({
+export const useApplicationExportRequests = (filters: ApplicationExportRequestFilters, enabled = true) => useQuery({
   queryKey: ['applicationWorkspace', 'exports', filters],
   queryFn: () => fetchApplicationExportRequests(filters),
+  enabled,
+})
+
+export const useApplicationExportHistory = (filters: ApplicationExportHistoryFilters) => useQuery({
+  queryKey: ['applicationWorkspace', 'exports', 'history', filters],
+  queryFn: () => fetchApplicationExportHistory(filters),
 })
 
 export const useApplicationList = (filters: ApplicationWorkspaceFilters) => {

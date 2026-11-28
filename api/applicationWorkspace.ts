@@ -6,6 +6,8 @@ import type {
   ApplicationExportRequest,
   ApplicationExportRequestFilters,
   ApplicationExportRequestResponse,
+  ApplicationExportHistoryFilters,
+  ApplicationExportHistoryResponse,
   ApplicationExportScope,
   ApplicationJobDirectoryFilters,
   ApplicationJobDirectoryResponse,
@@ -121,6 +123,18 @@ export const fetchApplicationExportRequests = async (
   return get<ApplicationExportRequestResponse>(
     `/admin/applications/exports/requests?${params}`,
     'Unable to load export requests',
+  )
+}
+
+export const fetchApplicationExportHistory = (filters: ApplicationExportHistoryFilters = {}) => {
+  const params = new URLSearchParams({
+    page: String(filters.page ?? 1),
+    limit: String(filters.limit ?? 20),
+  })
+  if (filters.type) params.set('type', filters.type)
+  return get<ApplicationExportHistoryResponse>(
+    `/admin/applications/exports/history?${params}`,
+    'Unable to load export history',
   )
 }
 

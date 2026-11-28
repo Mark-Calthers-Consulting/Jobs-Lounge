@@ -3,7 +3,7 @@ import ApplicationExportRequests from '@/components/applications/ApplicationExpo
 
 export default function ApplicationExportsPage() {
   return (
-    <Suspense fallback={<p role="status">Loading export requests…</p>}>
+    <Suspense fallback={<p role="status">Loading exports…</p>}>
       <ApplicationExportRequests />
     </Suspense>
   )

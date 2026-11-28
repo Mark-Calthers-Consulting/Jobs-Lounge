@@ -96,7 +96,7 @@ export default function ApplicationExportsMenu({ total }: { total: number }) {
             onClick={() => setOpen(false)}
             className="block px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:bg-blue-50"
           >
-            {user.data?.role === 'super-admin' ? 'Export requests and approvals' : 'My export requests'}
+            {user.data?.role === 'super-admin' ? 'Export requests and history' : 'My export requests'}
           </Link>
         </div>
       ) : null}
