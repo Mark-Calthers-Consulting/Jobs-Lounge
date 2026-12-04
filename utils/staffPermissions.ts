@@ -4,6 +4,7 @@ export type StaffPermission =
   | 'admin:access'
   | 'jobs:manage'
   | 'jobs:archive'
+  | 'jobs:feature'
   | 'applications:review'
   | 'applications:analytics'
   | 'candidates:view'
@@ -18,6 +19,7 @@ const permissionsByRole: Partial<Record<UserRole, readonly StaffPermission[]>> =
     'admin:access',
     'jobs:manage',
     'jobs:archive',
+    'jobs:feature',
     'applications:review',
     'candidates:view',
     'blogs:manage',
@@ -27,6 +29,7 @@ const permissionsByRole: Partial<Record<UserRole, readonly StaffPermission[]>> =
     'admin:access',
     'jobs:manage',
     'jobs:archive',
+    'jobs:feature',
     'applications:review',
     'applications:analytics',
     'candidates:view',

@@ -13,6 +13,7 @@ export const useAdminDashboard = () => {
 export const useAdminVacancies = (filters: AdminJobListFilters = {}) => {
     return useQuery({
         queryKey: ['adminVacancies', filters],
+        refetchInterval: 60_000,
         queryFn: () => fetchAdminJobs(filters)
     })
 }
@@ -196,6 +197,7 @@ export const useDeleteCandidateAccount = () => {
 
 export const useAdminJob = (jobId: string) => useQuery({
     queryKey: ['adminJob', jobId],
+    refetchInterval: 60_000,
     queryFn: () => fetchAdminJob(jobId),
     enabled: Boolean(jobId),
 })
@@ -210,6 +212,10 @@ export const useUpdateAdminJob = () => {
             ))
             queryClient.invalidateQueries({ queryKey: ['adminVacancies'] })
             queryClient.invalidateQueries({ queryKey: ['adminDashboard'] })
+            queryClient.invalidateQueries({ queryKey: ['adminJob', job._id] })
+            queryClient.invalidateQueries({ queryKey: ['jobFlagUsage'] })
+            queryClient.invalidateQueries({ queryKey: ['vacancies'] })
+            queryClient.invalidateQueries({ queryKey: ['featuredVacancies'] })
         },
     })
 }
@@ -224,6 +230,8 @@ export const useDeleteAdminJob = () => {
                     ? {
                         ...current,
                         status: 'Closed',
+                        flags: [],
+                        activeFlags: [],
                         archivedAt: result.deletedAt,
                     }
                     : current
@@ -231,6 +239,8 @@ export const useDeleteAdminJob = () => {
             queryClient.invalidateQueries({ queryKey: ['adminVacancies'] })
             queryClient.invalidateQueries({ queryKey: ['adminApplications'] })
             queryClient.invalidateQueries({ queryKey: ['adminDashboard'] })
+            queryClient.invalidateQueries({ queryKey: ['jobFlagUsage'] })
+            queryClient.invalidateQueries({ queryKey: ['featuredVacancies'] })
             queryClient.invalidateQueries({ queryKey: ['vacancies'] })
             queryClient.invalidateQueries({ queryKey: ['recommendations'] })
             queryClient.invalidateQueries({ queryKey: ['savedJobs'] })
@@ -282,6 +292,9 @@ export const useUpdateAdminJobStatus = () => {
                 current ? { ...current, ...job } : job
             ))
             queryClient.invalidateQueries({ queryKey: ['adminVacancies'] })
+            queryClient.invalidateQueries({ queryKey: ['adminJob', job._id] })
+            queryClient.invalidateQueries({ queryKey: ['jobFlagUsage'] })
+            queryClient.invalidateQueries({ queryKey: ['featuredVacancies'] })
             queryClient.invalidateQueries({ queryKey: ['adminDashboard'] })
             queryClient.invalidateQueries({ queryKey: ['vacancies'] })
             queryClient.invalidateQueries({ queryKey: ['recommendations'] })

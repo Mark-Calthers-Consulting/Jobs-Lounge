@@ -55,6 +55,7 @@ export const useUpdateOrganizationSettings = () => {
                 },
             )
             queryClient.invalidateQueries({ queryKey: ['platformSettings', 'staffFeatures'] })
+            queryClient.invalidateQueries({ queryKey: ['jobFlagUsage'] })
         },
     })
 }

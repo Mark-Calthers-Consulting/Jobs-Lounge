@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import JobFlagBadges from './JobFlagBadges'
 import type { ReactNode } from 'react'
 import { FiArrowLeft, FiBriefcase, FiCalendar, FiClock, FiExternalLink, FiMapPin } from 'react-icons/fi'
 import { MdOutlineWorkOutline, MdWorkspacePremium } from 'react-icons/md'
@@ -127,6 +128,7 @@ const JobDetailContent = ({ job, sidebarContent, backHref }: JobDetailContentPro
                         <h1 className="break-words text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:text-4xl lg:text-[2.75rem]">
                             {job.title}
                         </h1>
+                        <JobFlagBadges job={job} />
                         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-slate-600">
                             {companyWebsite ? (
                                 <a

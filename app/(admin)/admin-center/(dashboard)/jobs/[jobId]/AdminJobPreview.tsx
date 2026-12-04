@@ -10,6 +10,7 @@ import {
 } from '@/hooks/useAdmin'
 import { useUser } from '@/hooks/useUsers'
 import JobDetailContent from '@/components/JobDetailContent'
+import { FeatureJobButton, FeaturedJobUsage, FeaturingStatus } from '@/components/JobFeaturing'
 import Modal from '@/components/Modal'
 import PermanentDeleteJobModal from '@/components/PermanentDeleteJobModal'
 import type { Job } from '@/types/types'
@@ -170,6 +171,11 @@ const AdminJobPreview = ({ jobId }: { jobId: string }) => {
                             }`}>
                                 {archived ? 'Archived' : job.status}
                             </span>
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-3">
+                            <FeaturedJobUsage />
+                            <FeaturingStatus job={job} timeZone={timeZone} />
+                            {hasStaffPermission(user?.role, 'jobs:feature') ? <FeatureJobButton job={job} /> : null}
                         </div>
                         <p className="mt-1 text-sm text-gray-600">
                             {archived

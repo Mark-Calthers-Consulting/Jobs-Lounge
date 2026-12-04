@@ -1,4 +1,5 @@
 'use client'
+import FeaturedLimitSettings from '@/components/FeaturedLimitSettings'
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -294,6 +295,7 @@ const OrganizationSettingsPanel = () => {
 
     return (
         <div className="space-y-6">
+            <FeaturedLimitSettings />
             <section className="overflow-hidden rounded-xl border border-gray-200 bg-white" aria-labelledby="candidate-access-heading">
                 <div className="border-b border-gray-100 p-5 sm:p-6">
                     <div className="flex items-start gap-3">

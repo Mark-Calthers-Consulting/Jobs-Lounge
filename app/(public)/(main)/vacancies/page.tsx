@@ -1,4 +1,6 @@
 'use client'
+import JobFlagBadges from '@/components/JobFlagBadges'
+import { hasActiveJobFlag, JOB_FLAG_PRESENTATION } from '@/utils/jobFlags'
 
 import Image from 'next/image'
 import Link from 'next/link'
@@ -283,6 +285,7 @@ const VacanciesContent = () => {
                       ? 'Vacancies unavailable'
                       : `${(vacancyPage?.pagination.total ?? 0).toLocaleString()} ${(vacancyPage?.pagination.total ?? 0) === 1 ? 'vacancy' : 'vacancies'} found`}
                 </p>
+                <p className="text-xs text-gray-500">Matching featured jobs appear first.</p>
                 {vacancyQuery.isFetching && !vacancyQuery.isLoading ? (
                   <p role="status" className="text-xs text-gray-500">Updating results…</p>
                 ) : null}
@@ -354,7 +357,7 @@ const VacanciesContent = () => {
                 ? jobs.map((job: Job) => {
                   const locations = publicJobLocations(job)
                   return (
-                    <article key={job._id} className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+                    <article key={job._id} className={`min-w-0 overflow-hidden rounded-lg border p-5 shadow-sm ${hasActiveJobFlag(job, 'featured') ? JOB_FLAG_PRESENTATION.featured.card : 'border-gray-200 bg-white'}`}>
                       <p className="break-words text-sm text-gray-600 [overflow-wrap:anywhere]">{job.company.name}</p>
                       <h2 className="break-words font-semibold [overflow-wrap:anywhere]">{job.title}</h2>
                       <p className="my-2 break-words leading-5 text-gray-600 [overflow-wrap:anywhere]">
@@ -363,6 +366,7 @@ const VacanciesContent = () => {
                       <div className="flex flex-wrap gap-2">
                         <p className="rounded bg-[#e3e3e3] px-2 py-1 text-sm text-[#222]">{job.jobType}</p>
                         <p className="rounded bg-[#e3e3e3] px-2 py-1 text-sm text-[#222]">{job.level} level</p>
+                        <JobFlagBadges job={job} />
                       </div>
                       <hr className="my-3 text-[#d4d4d4]" />
                       <div className="flex items-center justify-between gap-3">

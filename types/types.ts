@@ -15,7 +15,12 @@ import type {
   WorkMode,
 } from '@/constants/enums'
 
+export type JobFlagType = 'featured'
+export type JobFlagUsage = { used: number; limit: number; timeZone: string }
+
 export type Job = {
+  activeFlags?: JobFlagType[]
+  flags?: Array<{ type: JobFlagType; expiresAt?: string | null }>
   _id: string
   title: string
   description: string
@@ -708,6 +713,7 @@ export type AdminJobView = 'all' | 'my' | 'open' | 'draft' | 'closed' | 'deadlin
 export type AdminJobSort = 'newest' | 'oldest' | 'deadline' | 'applicants'
 
 export type AdminJobListFilters = {
+  featured?: boolean
   page?: number
   limit?: number
   search?: string
@@ -1005,6 +1011,7 @@ export type StaffSessionDurationPolicy = {
 }
 
 export type OrganizationSettings = PublicPlatformSettings & {
+  jobFlagLimits: { featured: number }
   recruiterCandidateEmailsEnabled: boolean
   staffSessionDurationHours: StaffSessionDurationPolicy
   revision: number
@@ -1017,7 +1024,7 @@ export type OrganizationSettings = PublicPlatformSettings & {
 
 export type OrganizationSettingsUpdate = Partial<Pick<
   OrganizationSettings,
-  'supportEmail' | 'timeZone' | 'candidateRegistrationEnabled' | 'recruiterCandidateEmailsEnabled' | 'academicQualificationEnforcementEnabled' | 'staffSessionDurationHours'
+  'supportEmail' | 'timeZone' | 'candidateRegistrationEnabled' | 'recruiterCandidateEmailsEnabled' | 'academicQualificationEnforcementEnabled' | 'staffSessionDurationHours' | 'jobFlagLimits'
 >> & {
   revision: number
 }

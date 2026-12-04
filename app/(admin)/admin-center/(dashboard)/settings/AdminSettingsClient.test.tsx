@@ -8,6 +8,9 @@ let currentSection = ''
 const signOutAll = vi.hoisted(() => vi.fn())
 const updateOrganization = vi.hoisted(() => vi.fn())
 vi.mock('@/components/team-emails/CandidateEmailAccessSettings', () => ({ default: () => <div>Individual candidate email access controls</div> }))
+vi.mock('@/hooks/useJobFlags', () => ({
+    useJobFlagUsage: () => ({ data: { used: 2, limit: 3, timeZone: 'Africa/Lagos' }, isLoading: false, isError: false }),
+}))
 
 vi.mock('next/navigation', () => ({
     usePathname: () => '/admin-center/settings',
@@ -96,7 +99,7 @@ describe('role-aware admin settings', () => {
         expect(screen.getByRole('heading', { name: 'Team access' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Support and region' })).toBeInTheDocument()
         expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
-            .toEqual(['Candidate access', 'Team access', 'Support and region'])
+            .toEqual(['Featured jobs', 'Candidate access', 'Team access', 'Support and region'])
         expect(screen.getByRole('button', { name: 'Sign out team' })).toBeInTheDocument()
         expect(screen.queryByRole('heading', { name: 'Vacancy creation defaults' })).not.toBeInTheDocument()
     })

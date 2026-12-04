@@ -66,6 +66,10 @@ vi.mock('./PlatformSettingsProvider', () => ({
 }))
 
 vi.mock('./Modal', () => ({ default: () => null }))
+vi.mock('@/hooks/useJobFlags', () => ({
+    useJobFlagUsage: () => ({ data: { used: 2, limit: 3, timeZone: 'Africa/Lagos' }, isLoading: false, isError: false }),
+    useUpdateJobFlag: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}))
 vi.mock('./PermanentDeleteJobModal', () => ({ default: () => null }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
@@ -114,6 +118,18 @@ describe('staff jobs directory layouts', () => {
         const card = screen.getByRole('link', { name: 'Senior Sales Executive' }).closest('article')
         expect(card).toHaveTextContent('14')
         expect(card?.querySelector('a[href="/admin-center/applications?jobId=job-1"]')).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Feature job' })).not.toBeInTheDocument()
+    })
+
+    it('allows recruiters to feature jobs and combines featured filtering with existing controls', () => {
+        state.role = 'recruiter'
+        state.query = 'page=2&view=open&search=sales'
+        render(<JobsPageTable />)
+        fireEvent.click(screen.getByRole('button', { name: 'Grid' }))
+        expect(screen.getByRole('button', { name: 'Feature job' })).toBeInTheDocument()
+        expect(screen.getByText('2 of 3 featured listings')).toBeInTheDocument()
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Featured only' }))
+        expect(state.replace).toHaveBeenCalledWith('/admin-center/jobs?view=open&search=sales&featured=true', { scroll: false })
     })
 
     it('preserves the selected layout across job views and keeps filters when paginating', () => {

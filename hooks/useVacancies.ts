@@ -33,6 +33,7 @@ export const useVacancies = (
         queryFn: ({ signal }) => fetchVacancies(filters, signal),
         placeholderData: keepPreviousData,
         staleTime: 30_000,
+        refetchInterval: 60_000,
     })
 }
 

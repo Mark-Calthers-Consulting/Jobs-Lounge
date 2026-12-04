@@ -41,6 +41,8 @@ import PaginationControls from './PaginationControls'
 import PermanentDeleteJobModal from './PermanentDeleteJobModal'
 import { usePlatformSettings } from './PlatformSettingsProvider'
 import { formatDateInTimeZone } from '@/utils/dateTime'
+import JobFlagBadges from './JobFlagBadges'
+import { FeatureJobButton, FeaturedJobUsage, FeaturingStatus } from './JobFeaturing'
 
 const ADMIN_JOB_VIEWS: AdminJobView[] = [
     'all',
@@ -98,31 +100,38 @@ const objectIdParam = (value: string | null) => (
     value && /^[a-f\d]{24}$/i.test(value) ? value : ''
 )
 
-const JobStatus = ({ job }: { job: Job }) => (
-    <div className="flex flex-wrap items-center gap-2">
-        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
-            job.archivedAt
-                ? 'bg-slate-100 text-slate-700 ring-slate-200'
-                : statusStyle[job.status]
-        }`}>
-            {job.archivedAt ? 'Archived' : job.status}
-        </span>
-        {!job.archivedAt && isJobDeadlinePast(job) ? (
-            <span className="text-xs font-medium text-amber-800">Deadline passed</span>
-        ) : null}
-    </div>
-)
+const JobStatus = ({ job }: { job: Job }) => {
+    const { timeZone } = usePlatformSettings()
+    return (
+        <div className="flex flex-wrap items-center gap-2">
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
+                job.archivedAt
+                    ? 'bg-slate-100 text-slate-700 ring-slate-200'
+                    : statusStyle[job.status]
+            }`}>
+                {job.archivedAt ? 'Archived' : job.status}
+            </span>
+            <JobFlagBadges job={job} />
+            <FeaturingStatus job={job} timeZone={timeZone} />
+            {!job.archivedAt && isJobDeadlinePast(job) ? (
+                <span className="text-xs font-medium text-amber-800">Deadline passed</span>
+            ) : null}
+        </div>
+    )
+}
 
 const JobActions = ({
     job,
     onAction,
     canArchive,
     canPermanentlyDelete,
+    canFeature,
 }: {
     job: Job
     onAction: (type: NonNullable<Confirmation>['type'], job: Job) => void
     canArchive: boolean
     canPermanentlyDelete: boolean
+    canFeature: boolean
 }) => {
     const menuRef = useRef<HTMLDetailsElement>(null)
     const choose = (type: NonNullable<Confirmation>['type']) => {
@@ -159,7 +168,8 @@ const JobActions = ({
     }
 
     return (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+            {canFeature ? <FeatureJobButton job={job} /> : null}
             <Link
                 href={`/admin-center/jobs/${job._id}/edit`}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#184aa2]"
@@ -215,6 +225,7 @@ const JobsPageTable = () => {
     const canReviewApplications = hasStaffPermission(user?.role, 'applications:review')
     const canArchive = hasStaffPermission(user?.role, 'jobs:archive')
     const canPermanentlyDelete = user?.role === 'super-admin'
+    const canFeature = hasStaffPermission(user?.role, 'jobs:feature')
     const router = useRouter()
     const pathname = usePathname()
     const searchParams = useSearchParams()
@@ -273,6 +284,7 @@ const JobsPageTable = () => {
         view,
         sort,
         uploaderId: uploaderId || undefined,
+        featured: searchParams.get('featured') === 'true' ? true : undefined,
     })
     const uploadersQuery = useAdminJobUploaders()
     const archiveJob = useDeleteAdminJob()
@@ -372,6 +384,13 @@ const JobsPageTable = () => {
     return (
         <div className="space-y-4">
             <section aria-label="Job directory controls" className="rounded-xl border border-gray-200 bg-white p-4">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+                    <FeaturedJobUsage />
+                    <label className="flex items-center gap-2 text-sm font-medium">
+                        <input type="checkbox" checked={searchParams.get('featured') === 'true'} onChange={(event) => updateParams({ featured: event.target.checked ? 'true' : undefined })} className="size-4 accent-[#003B6D] focus-visible:ring-2 focus-visible:ring-[#003B6D]" />
+                        Featured only
+                    </label>
+                </div>
                 <div className="grid gap-3 lg:grid-cols-[minmax(18rem,1fr)_minmax(12rem,15rem)_minmax(10rem,13rem)] lg:items-end">
                     <label className="flex flex-col gap-1.5 text-sm text-gray-700">
                         <span className="font-medium">Search jobs</span>
@@ -631,6 +650,7 @@ const JobsPageTable = () => {
                                                 <JobActions
                                                     job={job}
                                                     canArchive={canArchive}
+                                                    canFeature={canFeature}
                                                     canPermanentlyDelete={canPermanentlyDelete}
                                                     onAction={(type, selectedJob) => {
                                                         setPermanentDeleteError('')
@@ -713,6 +733,7 @@ const JobsPageTable = () => {
                                     <JobActions
                                         job={job}
                                         canArchive={canArchive}
+                                        canFeature={canFeature}
                                         canPermanentlyDelete={canPermanentlyDelete}
                                         onAction={(type, selectedJob) => {
                                             setPermanentDeleteError('')
@@ -797,6 +818,7 @@ const JobsPageTable = () => {
                                         <JobActions
                                             job={job}
                                             canArchive={canArchive}
+                                            canFeature={canFeature}
                                             canPermanentlyDelete={canPermanentlyDelete}
                                             onAction={(type, selectedJob) => {
                                                 setPermanentDeleteError('')
