@@ -1,6 +1,7 @@
 'use client'
 
 import { APPLICATION_STATUSES } from '@/constants/enums'
+import { stageLabel } from '@/components/applications/workspaceUi'
 import { useAdminCandidate, useCandidateApplications, useDeleteCandidateAccount } from '@/hooks/useAdmin'
 import { useUser } from '@/hooks/useUsers'
 import PaginationControls from '@/components/PaginationControls'
@@ -203,7 +204,7 @@ const CandidateProfileClient = ({ candidateId }: { candidateId: string }) => {
                 </div>
                 {APPLICATION_STATUSES.map((status) => (
                     <div key={status} className="rounded-xl border border-gray-200 bg-white p-4">
-                        <p className="text-sm capitalize text-gray-500">{status}</p>
+                        <p className="text-sm text-gray-500">{stageLabel(status)}</p>
                         <p className="mt-2 text-2xl font-bold text-gray-950">{applicationSummary.byStatus[status]}</p>
                     </div>
                 ))}
@@ -235,7 +236,7 @@ const CandidateProfileClient = ({ candidateId }: { candidateId: string }) => {
                                     className="rounded-md border border-gray-300 bg-white px-3 py-2 capitalize"
                                 >
                                     <option value="">All statuses</option>
-                                    {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+                                    {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{stageLabel(status)}</option>)}
                                 </select>
                             </label>
                         </div>
@@ -251,7 +252,7 @@ const CandidateProfileClient = ({ candidateId }: { candidateId: string }) => {
                                                     <h3 className="font-semibold text-gray-950">{application.job?.title || 'Vacancy no longer available'}</h3>
                                                     <p className="mt-1 text-sm text-gray-600">{application.job?.company?.name || 'Company not available'} · Applied {formatDate(application.createdAt, timeZone)}</p>
                                                 </div>
-                                                <span className="w-fit rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold capitalize text-gray-700">{application.status}</span>
+                                                <span className="w-fit rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">{stageLabel(application.status)}</span>
                                             </div>
                                             {application.note && <div className="mt-4 rounded-md bg-gray-50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Candidate note</p><p className="mt-1 whitespace-pre-wrap text-sm text-gray-700">{application.note}</p></div>}
                                             <div className="mt-4 flex flex-wrap gap-4">

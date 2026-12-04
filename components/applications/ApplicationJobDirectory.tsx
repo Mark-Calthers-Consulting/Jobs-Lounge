@@ -60,7 +60,7 @@ export default function ApplicationJobDirectory() {
           <option value="all">All active vacancies</option><option value="open">Open</option><option value="draft">Draft</option><option value="closed">Closed</option><option value="archived">Archived</option>
         </select>
         <select aria-label="Sort vacancy workloads" value={sort} onChange={(event) => update('sort', event.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5">
-          <option value="newest-application">Newest application</option><option value="applications">Most applications</option><option value="new">Most New</option><option value="name">Vacancy name</option>
+          <option value="newest-application">Newest application</option><option value="applications">Most applications</option><option value="new">Most awaiting review</option><option value="name">Vacancy name</option>
         </select>
       </div>
 

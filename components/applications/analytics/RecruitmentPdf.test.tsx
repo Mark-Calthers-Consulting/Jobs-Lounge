@@ -1,15 +1,55 @@
 // @vitest-environment node
 import React from 'react'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createServer, type Server } from 'node:http'
 import path from 'node:path'
 import { renderToBuffer } from '@react-pdf/renderer'
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { recruitmentReport } from '@/test/fixtures/recruitmentReport'
-import { RecruitmentReportDocument, registerReportFonts } from './RecruitmentPdf'
+import {
+  RecruitmentReportDocument,
+  registerReportFonts,
+} from './RecruitmentPdf'
 
 vi.mock('@/api/applicationWorkspace', () => ({ saveDownloadedFile: vi.fn() }))
 
 describe('real visual PDF generation', () => {
+  let server: Server
+  let root: string
+  beforeAll(async () => {
+    // Exercise browser-style asset URLs on Windows too: drive-letter paths are
+    // interpreted as URL schemes by the image renderer, not local image files.
+    const assets = new Map<string, Buffer>(
+      await Promise.all(
+        [
+          'report-logo.png',
+          'fonts/geist/Geist-Regular.ttf',
+          'fonts/geist/Geist-SemiBold.ttf',
+        ].map(
+          async (file) =>
+            [`/${file}`, await readFile(path.resolve('public', file))] as const,
+        ),
+      ),
+    )
+    server = createServer((req, res) => {
+      const data = assets.get(req.url || '')
+      if (!data) {
+        res.writeHead(404).end()
+        return
+      }
+      res
+        .writeHead(200, {
+          'Content-Type': req.url?.endsWith('.png') ? 'image/png' : 'font/ttf',
+        })
+        .end(data)
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    root = `http://127.0.0.1:${(server.address() as { port: number }).port}`
+    registerReportFonts(root)
+  })
+  afterAll(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+  })
   for (const [name, options] of [
     ['standard', {}],
     ['empty', { empty: true }],
@@ -17,14 +57,28 @@ describe('real visual PDF generation', () => {
     ['full-year', { days: 366 }],
   ] as const)
     it(`embeds assets and generates exactly two A4 pages for ${name}`, async () => {
-      const root = path.resolve('public')
-      registerReportFonts(root)
       const bytes = await renderToBuffer(
-        <RecruitmentReportDocument report={recruitmentReport(options)} assetRoot={root} />,
+        <RecruitmentReportDocument
+          report={recruitmentReport(options)}
+          assetRoot={root}
+        />,
       )
+      if (process.env.REPORT_ARTIFACT_DIR) {
+        await mkdir(process.env.REPORT_ARTIFACT_DIR, { recursive: true })
+        await writeFile(
+          path.join(process.env.REPORT_ARTIFACT_DIR, `${name}.pdf`),
+          bytes,
+        )
+      }
       expect(bytes.subarray(0, 5).toString()).toBe('%PDF-')
-      expect(bytes.toString('latin1').match(/\/Type \/Page\b/g) || []).toHaveLength(2)
-      const sizes = [...bytes.toString('latin1').matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)]
+      expect(
+        bytes.toString('latin1').match(/\/Type \/Page\b/g) || [],
+      ).toHaveLength(2)
+      const sizes = [
+        ...bytes
+          .toString('latin1')
+          .matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g),
+      ]
       expect(sizes).toHaveLength(2)
       for (const [, width, height] of sizes) {
         expect(Number(width)).toBeCloseTo(595.28, 1)
@@ -32,9 +86,5 @@ describe('real visual PDF generation', () => {
       }
       expect(bytes.toString('latin1')).toContain('/FontFile2')
       expect(bytes.toString('latin1')).toContain('/Subtype /Image')
-      if (process.env.REPORT_ARTIFACT_DIR) {
-        await mkdir(process.env.REPORT_ARTIFACT_DIR, { recursive: true })
-        await writeFile(path.join(process.env.REPORT_ARTIFACT_DIR, `${name}.pdf`), bytes)
-      }
     }, 60000)
 })

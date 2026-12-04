@@ -54,7 +54,7 @@ export default function ApplicationsOverview() {
                     <span className="text-xs text-slate-500">applications</span>
                   </span>
                   <span className="text-right text-sm">
-                    <span className="block font-medium text-blue-800">{job.byStatus.pending} new</span>
+                    <span className="block font-medium text-blue-800">{job.byStatus.pending} awaiting review</span>
                     <span className="text-xs text-slate-500">Latest {formatDate(job.latestApplicationAt, timeZone)}</span>
                   </span>
                 </div>

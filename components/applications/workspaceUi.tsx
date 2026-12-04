@@ -8,7 +8,7 @@ import { formatDateInTimeZone } from '@/utils/dateTime'
 import AcademicAssessmentBadge from './AcademicAssessmentBadge'
 
 export const STAGES: Array<{ value: ApplicationStatus; label: string }> = [
-  { value: 'pending', label: 'New' },
+  { value: 'pending', label: 'Awaiting review' },
   { value: 'reviewed', label: 'In review' },
   { value: 'shortlisted', label: 'Shortlisted' },
   { value: 'rejected', label: 'Rejected' },

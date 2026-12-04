@@ -6,9 +6,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     <div>
       <h1 className="text-2xl font-bold text-slate-950 text-balance">Analytics</h1>
       <p className="mt-2 max-w-2xl text-pretty text-slate-600">
-        Monitor application activity and the health of candidate communications.
+        Track applications, recruitment activity and candidate growth.
       </p>
-      <div className="mt-8">
+      <div className="mt-5">
         <AnalyticsPageClient initialTab={tab === 'emails' ? 'Emails' : 'Applications'} />
       </div>
     </div>

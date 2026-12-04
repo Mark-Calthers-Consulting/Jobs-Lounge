@@ -1,11 +1,26 @@
-import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+  waitFor,
+} from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ApplicationAnalyticsSummary from './ApplicationAnalyticsSummary'
+import AnalyticsPageClient from './AnalyticsPageClient'
 import { recruitmentReport } from '@/test/fixtures/recruitmentReport'
 
-const { useAnalytics, useVacancies, downloadCsv, saveFile, downloadPdf } = vi.hoisted(() => ({
+const {
+  useAnalytics,
+  useVacancies,
+  useConfirmations,
+  downloadCsv,
+  saveFile,
+  downloadPdf,
+} = vi.hoisted(() => ({
   useAnalytics: vi.fn(),
   useVacancies: vi.fn(),
+  useConfirmations: vi.fn(),
   downloadCsv: vi.fn(),
   saveFile: vi.fn(),
   downloadPdf: vi.fn(),
@@ -13,13 +28,26 @@ const { useAnalytics, useVacancies, downloadCsv, saveFile, downloadPdf } = vi.ho
 vi.mock('@/hooks/useApplicationWorkspace', () => ({
   useApplicationAnalyticsSummary: useAnalytics,
   useVacancyAnalytics: useVacancies,
+  useApplicationConfirmationHealth: useConfirmations,
 }))
 vi.mock('@/api/applicationWorkspace', () => ({
   downloadRecruitmentAnalytics: downloadCsv,
   saveDownloadedFile: saveFile,
 }))
-vi.mock('./analytics/RecruitmentPdf', () => ({ downloadRecruitmentPdf: downloadPdf }))
+vi.mock('@/components/team-emails/EmailAnalytics', () => ({
+  default: () => <div>Email delivery reports</div>,
+}))
+vi.mock('./analytics/RecruitmentPdf', () => ({
+  downloadRecruitmentPdf: downloadPdf,
+}))
 const report = recruitmentReport()
+const fixed = {
+  preset: 'custom',
+  from: report.recruitment.period.fromDate,
+  to: report.recruitment.period.throughDate,
+}
+const openExport = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Export' }))
 
 describe('Super-admin recruitment reporting', () => {
   beforeEach(() => {
@@ -36,21 +64,56 @@ describe('Super-admin recruitment reporting', () => {
         data: [
           {
             ...report.recruitment.topVacancies[0],
+            applications: 9,
             previous: 3,
-            comparison: { current: 9, previous: 3, change: 6, percentageChange: 200 },
-            currentStages: { pending: 3, reviewed: 6, shortlisted: 0, rejected: 0 },
+            comparison: {
+              current: 9,
+              previous: 3,
+              change: 6,
+              percentageChange: 200,
+            },
+            reviews: {
+              current: 12,
+              previous: 8,
+              change: 4,
+              percentageChange: 50,
+            },
+            currentStages: {
+              pending: 3,
+              reviewed: 6,
+              shortlisted: 0,
+              rejected: 0,
+            },
           },
           {
             ...report.recruitment.topVacancies[1],
+            applications: 0,
             previous: 2,
-            comparison: { current: 0, previous: 2, change: -2, percentageChange: -100 },
-            currentStages: { pending: 0, reviewed: 0, shortlisted: 0, rejected: 0 },
+            comparison: {
+              current: 0,
+              previous: 2,
+              change: -2,
+              percentageChange: -100,
+            },
+            reviews: {
+              current: 0,
+              previous: 0,
+              change: 0,
+              percentageChange: null,
+            },
+            currentStages: {
+              pending: 0,
+              reviewed: 0,
+              shortlisted: 0,
+              rejected: 0,
+            },
           },
         ],
         pagination: {
           page: 1,
+          limit: 5,
           total: 23,
-          totalPages: 2,
+          totalPages: 5,
           hasPreviousPage: false,
           hasNextPage: true,
         },
@@ -58,67 +121,135 @@ describe('Super-admin recruitment reporting', () => {
       isPending: false,
       isError: false,
       isFetching: false,
+      refetch: vi.fn(),
     })
-    downloadCsv.mockResolvedValue({ blob: new Blob(['csv']), filename: 'report.csv' })
+    useConfirmations.mockReturnValue({
+      data: report.confirmations,
+      isPending: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    })
+    downloadCsv.mockResolvedValue({
+      blob: new Blob(['csv']),
+      filename: 'report.csv',
+    })
     downloadPdf.mockResolvedValue(undefined)
   })
 
-  it('preserves totals, shows period comparisons and separates current snapshots from period stages', () => {
+  it('organizes five sections with distinct received, reviewed and snapshot figures', () => {
     render(<ApplicationAnalyticsSummary />)
-    expect(screen.getByRole('heading', { name: 'Application trend' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Registration trend' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Current review stages' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Calendar application totals' })).toBeInTheDocument()
-    expect(screen.getByText('Profiles complete now')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Operations analyst' })).toHaveAttribute(
+    for (const name of [
+      'Application activity',
+      'Application reviews',
+      'Vacancy performance',
+      'Needs attention',
+      'Platform overview',
+    ])
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Applications over time' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Registrations over time' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Received this period')).toBeInTheDocument()
+    expect(screen.getByText('Received earlier')).toBeInTheDocument()
+    expect(screen.getByText('2.4 days')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Application totals' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Completed profiles')).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Operations analyst' }),
+    ).toHaveAttribute('href', '/admin-center/applications/jobs/job-0')
+    expect(
+      screen.queryByRole('link', { name: 'Vacancy unavailable' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /Open vacancies without applications/ }),
+    ).toHaveAttribute('href', '/admin-center/applications/by-vacancy?view=open')
+    expect(
+      screen.getByRole('link', { name: /Awaiting review for over 7 days/ }),
+    ).toHaveAttribute(
       'href',
-      '/admin-center/applications/jobs/job-0',
-    )
-    expect(screen.queryByRole('link', { name: 'Vacancy unavailable' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Review open vacancies' })).toHaveAttribute(
-      'href',
-      '/admin-center/applications/by-vacancy?view=open',
+      '/admin-center/applications/inbox?status=pending&sort=oldest',
     )
     expect(
-      screen.getByText(/Current stages of applications received in the selected period/),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Across all records/)).toBeInTheDocument()
+      screen.queryByText('Application confirmation emails'),
+    ).not.toBeInTheDocument()
   })
 
-  it('has labelled chart alternatives and daily tables for both periods', () => {
+  it('provides chart alternatives, exact daily tables and keyboard-accessible definitions', () => {
     render(<ApplicationAnalyticsSummary />)
     expect(
-      screen.getByRole('img', { name: /Application trend: selected and previous periods/ }),
+      screen.getByRole('img', {
+        name: /Applications over time: selected and previous periods/,
+      }),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByText('View daily application counts'))
-    const table = screen.getByRole('table', { name: 'Application trend: daily data' })
+    fireEvent.click(
+      screen.getAllByText(/View daily breakdown/, { selector: 'summary' })[0],
+    )
+    const table = screen.getByRole('table', {
+      name: 'Applications over time daily data',
+    })
     expect(within(table).getAllByRole('row')).toHaveLength(31)
-    expect(within(table).getByRole('columnheader', { name: 'Previous date' })).toBeInTheDocument()
-    expect(screen.getByText('View daily registration counts')).toHaveClass(
-      'focus-visible:outline-2',
+    expect(
+      within(table).getByRole('columnheader', { name: 'Previous date' }),
+    ).toBeInTheDocument()
+    const info = screen.getByRole('button', {
+      name: 'About Applications reviewed',
+    })
+    fireEvent.focus(info)
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Each application is counted once per period',
     )
+    fireEvent.keyDown(info, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 
-  it('requires applying a period before exports and sends the chosen preset', () => {
+  it('applies quick presets and reporting weeks immediately; custom dates require Apply', () => {
     render(<ApplicationAnalyticsSummary />)
-    fireEvent.change(screen.getByLabelText('Reporting period'), { target: { value: 'last7' } })
-    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled()
-    expect(screen.getByText(/Apply your chosen period/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Apply period' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
     expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last7' })
-    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Last 7 days' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    fireEvent.change(screen.getByLabelText('Reporting week'), {
+      target: { value: 'this-reporting-week' },
+    })
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'this-reporting-week',
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Custom range' }))
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled()
+    expect(screen.getByText(/Apply your chosen period/)).toBeInTheDocument()
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Apply period' }).closest('form')!,
+    )
+    expect(useAnalytics).toHaveBeenLastCalledWith(fixed)
   })
 
-  it('validates custom ranges and supports form submission with Enter', () => {
+  it('validates custom dates and form submission', () => {
     render(<ApplicationAnalyticsSummary />)
-    fireEvent.change(screen.getByLabelText('Reporting period'), { target: { value: 'custom' } })
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-01-03' } })
-    fireEvent.change(screen.getByLabelText('Through'), { target: { value: '2026-01-01' } })
-    fireEvent.submit(screen.getByRole('button', { name: 'Apply period' }).closest('form')!)
+    fireEvent.click(screen.getByRole('button', { name: 'Custom range' }))
+    fireEvent.change(screen.getByLabelText('From'), {
+      target: { value: '2026-01-03' },
+    })
+    fireEvent.change(screen.getByLabelText('Through'), {
+      target: { value: '2026-01-01' },
+    })
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Apply period' }).closest('form')!,
+    )
     expect(screen.getByRole('alert')).toHaveTextContent(/up to 366 days/)
-    fireEvent.change(screen.getByLabelText('Through'), { target: { value: '2026-01-31' } })
-    fireEvent.submit(screen.getByRole('button', { name: 'Apply period' }).closest('form')!)
+    fireEvent.change(screen.getByLabelText('Through'), {
+      target: { value: '2026-01-31' },
+    })
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Apply period' }).closest('form')!,
+    )
     expect(useAnalytics).toHaveBeenLastCalledWith({
       preset: 'custom',
       from: '2026-01-03',
@@ -126,47 +257,99 @@ describe('Super-admin recruitment reporting', () => {
     })
   })
 
-  it('paginates vacancy results using fixed report dates', () => {
+  it('searches, sorts and paginates five-row vacancy results without changing the reporting dates', async () => {
     render(<ApplicationAnalyticsSummary />)
+    expect(screen.getByText('1–5 of 23 vacancies')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Next vacancies' }))
     expect(useVacancies).toHaveBeenLastCalledWith(
-      {
-        preset: 'custom',
-        from: report.recruitment.period.fromDate,
-        to: report.recruitment.period.throughDate,
-      },
+      fixed,
       2,
+      { search: undefined, sort: 'applications' },
+      report.generatedAt,
+    )
+    fireEvent.change(screen.getByLabelText('Search vacancy performance'), {
+      target: { value: 'Sales' },
+    })
+    await waitFor(() =>
+      expect(useVacancies).toHaveBeenLastCalledWith(
+        fixed,
+        1,
+        { search: 'Sales', sort: 'applications' },
+        report.generatedAt,
+      ),
+    )
+    fireEvent.change(screen.getByLabelText('Sort vacancy performance'), {
+      target: { value: 'reviewed' },
+    })
+    expect(useVacancies).toHaveBeenLastCalledWith(
+      fixed,
+      1,
+      { search: 'Sales', sort: 'reviewed' },
+      report.generatedAt,
     )
   })
 
-  it('downloads the PDF from the displayed aggregate report and CSV from fixed dates', async () => {
+  it('expands status counts of received applications without treating them as reviews performed', () => {
     render(<ApplicationAnalyticsSummary />)
+    const button = screen.getByRole('button', {
+      name: 'Status breakdown for Operations analyst',
+    })
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    const breakdown = document.getElementById('vacancy-status-job-0')!
+    expect(within(breakdown).getByText('Awaiting review')).toBeInTheDocument()
+    expect(within(breakdown).getByText('3')).toBeInTheDocument()
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('consolidates PDF/CSV exports and closes the dropdown with Escape', async () => {
+    render(<ApplicationAnalyticsSummary />)
+    expect(
+      screen.queryByRole('button', { name: 'Download PDF' }),
+    ).not.toBeInTheDocument()
+    openExport()
+    expect(screen.getByRole('button', { name: 'Export' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Download PDF' }), {
+      key: 'Escape',
+    })
+    expect(
+      screen.queryByRole('button', { name: 'Download PDF' }),
+    ).not.toBeInTheDocument()
+    openExport()
     fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
     await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(report))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Export CSV' })).toBeEnabled())
-    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
     await waitFor(() =>
-      expect(downloadCsv).toHaveBeenCalledWith({
-        preset: 'custom',
-        from: report.recruitment.period.fromDate,
-        to: report.recruitment.period.throughDate,
-      }),
+      expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled(),
     )
+    openExport()
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
+    await waitFor(() => expect(downloadCsv).toHaveBeenCalledWith(fixed))
     await waitFor(() => expect(saveFile).toHaveBeenCalled())
   })
 
-  it('keeps the report available after an export failure with a retryable error', async () => {
-    downloadPdf.mockRejectedValue(new Error('PDF assets unavailable. Please try again.'))
+  it('keeps the report after export failure', async () => {
+    downloadPdf.mockRejectedValue(
+      new Error('PDF assets unavailable. Please try again.'),
+    )
     render(<ApplicationAnalyticsSummary />)
+    openExport()
     fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('PDF assets unavailable'),
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'PDF assets unavailable',
+      ),
     )
-    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled()
-    expect(screen.getByRole('heading', { name: 'Application trend' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled()
+    expect(
+      screen.getByRole('heading', { name: 'Application activity' }),
+    ).toBeInTheDocument()
   })
 
-  it('shows empty and zero baseline states without invented percentages', () => {
+  it('handles empty and zero-baseline data without invented percentages', () => {
     useAnalytics.mockReturnValue({
       data: recruitmentReport({ empty: true }),
       isLoading: false,
@@ -178,15 +361,15 @@ describe('Super-admin recruitment reporting', () => {
       isError: false,
     })
     render(<ApplicationAnalyticsSummary />)
-    expect(screen.getAllByText('No previous activity')).toHaveLength(3)
+    expect(screen.getAllByText('No previous activity')).toHaveLength(4)
     expect(screen.getAllByText('No activity in either period.')).toHaveLength(2)
     expect(
-      screen.getByText('No vacancies received applications in either period.'),
+      screen.getByText('No applications or recorded reviews in either period.'),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Infinity|NaN/)).not.toBeInTheDocument()
   })
 
-  it('labels incomplete current periods and keeps email health independent', () => {
+  it('labels incomplete periods and keeps confirmation health on the Emails tab only', () => {
     useAnalytics.mockReturnValue({
       data: {
         ...report,
@@ -198,22 +381,44 @@ describe('Super-admin recruitment reporting', () => {
       isLoading: false,
       isError: false,
     })
-    render(<ApplicationAnalyticsSummary />)
-    expect(screen.getByText(/Includes today and is incomplete/)).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Application confirmation emails'))
-    expect(screen.getByText(/Sent means accepted by SMTP/)).toBeInTheDocument()
+    render(<AnalyticsPageClient />)
+    expect(
+      screen.getByText(/Includes today · this period is incomplete/),
+    ).toBeInTheDocument()
+    expect(useConfirmations).not.toHaveBeenCalled()
+    const emails = screen.getByRole('tab', { name: 'Emails' })
+    fireEvent.click(emails)
+    expect(emails).toHaveAttribute('aria-selected', 'true')
+    expect(
+      screen.getByRole('heading', { name: 'Application confirmation emails' }),
+    ).toBeInTheDocument()
+    fireEvent.focus(
+      screen.getByRole('button', { name: 'About Confirmation email records' }),
+    )
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Sent means accepted by SMTP',
+    )
+    expect(
+      screen.queryByRole('heading', { name: 'Application reviews' }),
+    ).not.toBeInTheDocument()
   })
 
-  it('disables exports during loading, refresh and report errors', () => {
+  it('disables exports while loading, refreshing or failed', () => {
     useAnalytics.mockReturnValue({ isLoading: true, isFetching: true })
     const view = render(<ApplicationAnalyticsSummary />)
     expect(
       screen.getByRole('status', { name: 'Loading application analytics' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeDisabled()
-    useAnalytics.mockReturnValue({ isLoading: false, isError: true, refetch: vi.fn() })
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled()
+    useAnalytics.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      refetch: vi.fn(),
+    })
     view.rerender(<ApplicationAnalyticsSummary />)
-    expect(screen.getByRole('alert')).toHaveTextContent('Application analytics could not be loaded')
-    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Application analytics could not be loaded',
+    )
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled()
   })
 })

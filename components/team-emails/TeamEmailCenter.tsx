@@ -59,7 +59,7 @@ const templates: TemplateDefinition[] = [
   {
     key: 'staff-applications-waiting',
     title: 'Application review update',
-    description: 'Share a summary of Pending applications on vacancies the recipient uploaded.',
+    description: 'Share a summary of applications awaiting review on vacancies the recipient uploaded.',
     subject: 'An update on applications to your vacancies',
     defaultMessage: 'Some vacancies you uploaded have applications awaiting review. When convenient, you can open the application workspace to review the submissions and update their stages.',
     icon: LuBellRing,
@@ -149,7 +149,7 @@ const previewItemText = (
   timeZone: string,
 ) => {
   if (item.count !== undefined) {
-    return `${item.title}: ${item.count} pending application${item.count === 1 ? '' : 's'}`
+    return `${item.title}: ${item.count} application${item.count === 1 ? '' : 's'} awaiting review`
   }
   if (item.date && template === 'staff-stale-drafts') {
     return `${item.title}: last updated ${formatDateInTimeZone(item.date, timeZone)}`

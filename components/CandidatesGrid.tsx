@@ -1,6 +1,7 @@
 'use client'
 
 import { APPLICATION_STATUSES, type ApplicationStatus } from '@/constants/enums'
+import { stageLabel } from '@/components/applications/workspaceUi'
 import { useCandidateFilterOptions, useGetJobCandidates } from '@/hooks/useAdmin'
 import type { CandidateFilterOptions, CandidateListFilters, CandidateSummary } from '@/types/types'
 import Link from 'next/link'
@@ -516,7 +517,7 @@ const CandidatesGrid = () => {
                                     Application status
                                     <select value={filters.applicationStatus ?? ''} onChange={(event) => updateParams({ applicationStatus: event.target.value || undefined })} className={`${inputClass} mt-1 capitalize`}>
                                         <option value="">Any status</option>
-                                        {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+                                        {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{stageLabel(status)}</option>)}
                                     </select>
                                 </label>
                             )}

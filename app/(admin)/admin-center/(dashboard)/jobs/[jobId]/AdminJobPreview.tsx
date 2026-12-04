@@ -41,7 +41,7 @@ const statusStyle: Record<Job['status'], string> = {
 }
 
 const statusLabels: Record<ApplicationStatus, string> = {
-    pending: 'Pending',
+    pending: 'Awaiting review',
     reviewed: 'Reviewed',
     shortlisted: 'Shortlisted',
     rejected: 'Rejected',

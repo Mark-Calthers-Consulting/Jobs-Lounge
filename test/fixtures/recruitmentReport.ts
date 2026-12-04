@@ -36,6 +36,17 @@ export function recruitmentReport({
       allTime: current + previous,
     },
     recruitment: {
+      reviews: {
+        ...compare(empty ? 0 : 24, empty ? 0 : 16),
+        receivedThisPeriod: { count: empty ? 0 : 6, percentage: empty ? 0 : 25 },
+        receivedEarlier: { count: empty ? 0 : 18, percentage: empty ? 0 : 75 },
+        shortlisted: empty ? 0 : 8,
+        rejected: empty ? 0 : 4,
+        averageFirstReviewDays: empty ? null : 2.4,
+        firstReviewSamples: empty ? 0 : 12,
+        daily: daily.map((row, index) => ({ ...row, count: empty ? 0 : index < 24 ? 1 : 0 })),
+        previousDaily: previousDaily.map((row, index) => ({ ...row, count: empty ? 0 : index < 16 ? 1 : 0 })),
+      },
       period: {
         fromDate: daily[0].date,
         throughDate: daily.at(-1)!.date,

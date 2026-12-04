@@ -8,6 +8,7 @@ import {
   createApplicationExportRequest,
   fetchApplicationActivity,
   fetchApplicationAnalyticsSummary,
+  fetchApplicationConfirmationHealth,
   fetchVacancyAnalytics,
   fetchApplicationDetail,
   fetchApplicationFilterOptions,
@@ -46,10 +47,15 @@ export const useApplicationAnalyticsSummary = (selection: AnalyticsPeriodSelecti
   staleTime: 60_000,
 })
 
-export const useVacancyAnalytics = (selection: AnalyticsPeriodSelection, page: number, enabled = true) => useQuery({
-  queryKey: ['applicationWorkspace', 'analytics', 'vacancies', selection, page],
-  queryFn: () => fetchVacancyAnalytics(selection, page),
-  enabled,
+export const useApplicationConfirmationHealth = () => useQuery({
+  queryKey: ['applicationWorkspace', 'analytics', 'confirmations'],
+  queryFn: fetchApplicationConfirmationHealth,
+  staleTime: 60_000,
+})
+
+export const useVacancyAnalytics = (selection: AnalyticsPeriodSelection, page: number, filters: import('@/types/types').VacancyAnalyticsFilters = {}, revision?: string) => useQuery({
+  queryKey: ['applicationWorkspace', 'analytics', 'vacancies', selection, page, filters, revision],
+  queryFn: () => fetchVacancyAnalytics(selection, page, filters),
   staleTime: 60_000,
   placeholderData: (previousData) => previousData,
 })

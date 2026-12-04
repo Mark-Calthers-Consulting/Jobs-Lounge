@@ -517,10 +517,22 @@ export type AnalyticsPeriodSelection = {
 }
 export type AnalyticsComparison = { current: number; previous: number; change: number; percentageChange: number | null }
 export type AnalyticsDaily = Array<{ date: string; count: number }>
+export type ReviewAnalytics = AnalyticsComparison & {
+  receivedThisPeriod: { count: number; percentage: number }
+  receivedEarlier: { count: number; percentage: number }
+  shortlisted: number
+  rejected: number
+  averageFirstReviewDays: number | null
+  firstReviewSamples: number
+  daily: AnalyticsDaily
+  previousDaily: AnalyticsDaily
+}
+export type VacancyAnalyticsFilters = { search?: string; sort?: 'applications' | 'reviewed' | 'growth' | 'name' }
 export type VacancyAnalyticsRow = {
   jobId: string; title: string; company: string | null; available: boolean; archived: boolean
   status: JobStatus | null; applications: number; previous: number
   comparison: AnalyticsComparison; currentStages: ApplicationStageTotals
+  reviews: AnalyticsComparison
 }
 export type VacancyAnalyticsResponse = { status: 'success'; data: VacancyAnalyticsRow[]; pagination: { page: number; limit: number; total: number; totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean } }
 
@@ -532,6 +544,7 @@ export type ApplicationAnalyticsSummary = {
     allTime: number
   }
   recruitment: {
+    reviews?: ReviewAnalytics
     period: {
       fromDate: string
       throughDate: string

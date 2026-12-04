@@ -22,7 +22,7 @@ const jobStatusTone: Record<JobStatus, string> = {
 }
 
 const applicationStage: Record<ApplicationStatus, { label: string; tone: string }> = {
-  pending: { label: 'New', tone: 'bg-blue-600' },
+  pending: { label: 'Awaiting review', tone: 'bg-blue-600' },
   reviewed: { label: 'In review', tone: 'bg-amber-500' },
   shortlisted: { label: 'Shortlisted', tone: 'bg-emerald-600' },
   rejected: { label: 'Rejected', tone: 'bg-red-500' },
@@ -384,7 +384,7 @@ export default function AdminDashboardClient() {
                           </span>
                           <span className="shrink-0 text-right">
                             <span className="block text-lg font-semibold text-slate-950">{workload.total.toLocaleString()}</span>
-                            <span className="block text-xs font-medium text-blue-800">{workload.byStatus.pending.toLocaleString()} new</span>
+                            <span className="block text-xs font-medium text-blue-800">{workload.byStatus.pending.toLocaleString()} awaiting review</span>
                           </span>
                         </Link>
                       </li>

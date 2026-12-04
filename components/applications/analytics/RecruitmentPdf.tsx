@@ -35,7 +35,7 @@ const navy = '#10264b'
 const muted = '#617086'
 const red = '#c6283d'
 const stages = [
-  ['pending', 'New', navy],
+  ['pending', 'Awaiting review', navy],
   ['reviewed', 'In review', '#bd7b16'],
   ['shortlisted', 'Shortlisted', '#237c69'],
   ['rejected', 'Rejected', red],
@@ -51,14 +51,23 @@ const s = StyleSheet.create({
     color: navy,
     backgroundColor: '#ffffff',
   },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   eyebrow: { fontSize: 9, color: muted, letterSpacing: 1 },
   title: { fontSize: 24, fontWeight: 600, marginTop: 12, marginBottom: 4 },
   subtitle: { fontSize: 9, color: muted, lineHeight: 1.5 },
-  section: { marginTop: 18 },
+  section: { marginTop: 14 },
   sectionTitle: { fontSize: 12, fontWeight: 600, marginBottom: 4 },
   footnote: { fontSize: 9, color: muted, lineHeight: 1.5 },
-  metric: { width: '32%', borderRadius: 8, padding: 12, backgroundColor: '#f2f5fa' },
+  metric: {
+    width: '32%',
+    borderRadius: 8,
+    padding: 12,
+    backgroundColor: '#f2f5fa',
+  },
   metricLabel: { fontSize: 9, color: muted },
   metricValue: { fontSize: 24, fontWeight: 600, marginTop: 4, marginBottom: 4 },
   metricChange: { fontSize: 9, fontWeight: 600 },
@@ -88,13 +97,35 @@ export const registerReportFonts = (root: string) => {
 
 const truncate = (text: string, length: number) =>
   text.length > length ? `${text.slice(0, length - 1)}…` : text
-const Footer = ({ page, report }: { page: number; report: ApplicationAnalyticsSummary }) => (
+const Footer = ({
+  page,
+  report,
+}: {
+  page: number
+  report: ApplicationAnalyticsSummary
+}) => (
   <View fixed style={s.footer}>
-    <Text>Jobs Lounge · Recruitment report · {report.timeZone}</Text>
+    <View>
+      <Text>Jobs Lounge · Recruitment report · {report.timeZone}</Text>
+      <Text style={{ fontSize: 8, marginTop: 3 }}>
+        Generated{' '}
+        {new Intl.DateTimeFormat('en-NG', {
+          timeZone: report.timeZone,
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(new Date(report.generatedAt))}
+      </Text>
+    </View>
     <Text>{page} / 2</Text>
   </View>
 )
-const Stat = ({ label, value }: { label: string; value: AnalyticsComparison }) => (
+const Stat = ({
+  label,
+  value,
+}: {
+  label: string
+  value: AnalyticsComparison
+}) => (
   <View style={s.metric}>
     <Text style={s.metricLabel}>{label}</Text>
     <Text style={s.metricValue}>{count(value.current)}</Text>
@@ -116,7 +147,10 @@ function Trend({
   colour?: string
 }) {
   const points = chartPoints(daily, previousDaily)
-  const max = Math.max(1, ...points.flatMap((point) => [point.current, point.previous]))
+  const max = Math.max(
+    1,
+    ...points.flatMap((point) => [point.current, point.previous]),
+  )
   const width = 475,
     height = 88
   return (
@@ -180,13 +214,23 @@ function Trend({
       <View style={{ ...s.row, marginTop: -12 }}>
         <Text style={s.footnote}>{shortDate(daily[0].date)}</Text>
         <Text style={s.footnote}>
-          Peak {count(max)} · {daily.length > 62 ? 'Weekly totals' : 'Daily counts'}
+          Peak {count(max)} ·{' '}
+          {daily.length > 62 ? 'Weekly totals' : 'Daily counts'}
         </Text>
         <Text style={s.footnote}>{shortDate(daily.at(-1)!.date)}</Text>
       </View>
-      <View style={{ ...s.row, justifyContent: 'flex-start', gap: 12, marginTop: 4 }}>
+      <View
+        style={{
+          ...s.row,
+          justifyContent: 'flex-start',
+          gap: 12,
+          marginTop: 4,
+        }}
+      >
         <Text style={{ fontSize: 9, color: colour }}>━━ Selected period</Text>
-        <Text style={{ fontSize: 9, color: muted }}>┄┄ Previous period, aligned by day</Text>
+        <Text style={{ fontSize: 9, color: muted }}>
+          ┄┄ Previous period, aligned by day
+        </Text>
       </View>
     </View>
   )
@@ -202,11 +246,6 @@ export function RecruitmentReportDocument({
   const r = report.recruitment
   const leaders = r.topVacancies.slice(0, 10)
   const largest = Math.max(1, ...leaders.map((row) => row.applications))
-  const generated = new Intl.DateTimeFormat('en-NG', {
-    timeZone: report.timeZone,
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(report.generatedAt))
   return (
     <Document
       title="Jobs Lounge recruitment report"
@@ -220,11 +259,15 @@ export function RecruitmentReportDocument({
             <Text style={s.eyebrow}>RECRUITMENT INTELLIGENCE</Text>
             <Text style={s.title}>Applications, in perspective.</Text>
           </View>
-          <PdfImage src={`${assetRoot}/report-logo.png`} style={{ width: 59, height: 40 }} />
+          <PdfImage
+            src={`${assetRoot}/report-logo.png`}
+            style={{ width: 59, height: 40 }}
+          />
         </View>
         <Text style={s.subtitle}>
-          {calendarDate(r.period.fromDate)} to {calendarDate(r.period.throughDate)} ·{' '}
-          {r.period.dayCount} calendar days
+          {calendarDate(r.period.fromDate)} to{' '}
+          {calendarDate(r.period.throughDate)} · {r.period.dayCount} calendar
+          days
         </Text>
         <Text style={s.subtitle}>
           Compared with {calendarDate(r.period.previousFromDate)} to{' '}
@@ -232,20 +275,31 @@ export function RecruitmentReportDocument({
         </Text>
         {r.period.incomplete && (
           <Text style={{ ...s.subtitle, color: '#986116' }}>
-            Includes today; selected period is incomplete. Previous days are complete.
+            Includes today; selected period is incomplete. Previous days are
+            complete.
           </Text>
         )}
         <View style={{ ...s.row, alignItems: 'stretch', marginTop: 18 }}>
-          <Stat label="Applications received" value={r.applications.comparison} />
-          <Stat label="Distinct applicants" value={r.applications.applicantComparison} />
+          <Stat
+            label="Applications received"
+            value={r.applications.comparison}
+          />
+          <Stat
+            label="Distinct applicants"
+            value={r.applications.applicantComparison}
+          />
           <Stat label="New registrations" value={r.registrations} />
         </View>
         <View style={s.section}>
           <Text style={s.sectionTitle}>Application activity</Text>
           <Text style={s.footnote}>
-            Applications received, compared with the preceding equally sized period.
+            Applications received, compared with the preceding equally sized
+            period.
           </Text>
-          <Trend daily={r.applications.daily} previousDaily={r.applications.previousDaily} />
+          <Trend
+            daily={r.applications.daily}
+            previousDaily={r.applications.previousDaily}
+          />
         </View>
         <View style={s.section}>
           <View style={s.row}>
@@ -268,7 +322,14 @@ export function RecruitmentReportDocument({
                   </Text>
                 </View>
                 <Svg width="523" height="5" style={{ marginTop: 3 }}>
-                  <Rect x="0" y="0" width="523" height="4" rx="2" fill="#edf1f7" />
+                  <Rect
+                    x="0"
+                    y="0"
+                    width="523"
+                    height="4"
+                    rx="2"
+                    fill="#edf1f7"
+                  />
                   <Rect
                     x="0"
                     y="0"
@@ -282,11 +343,14 @@ export function RecruitmentReportDocument({
             ))
           ) : (
             <View style={{ ...s.box, marginTop: 12 }}>
-              <Text>No vacancies received applications in the selected period.</Text>
+              <Text>
+                No vacancies received applications in the selected period.
+              </Text>
             </View>
           )}
           <Text style={{ ...s.footnote, marginTop: 8 }}>
-            Ranked by application count, not views. The CSV includes the complete vacancy breakdown.
+            Ranked by application count, not views. The CSV includes the
+            complete vacancy breakdown.
           </Text>
         </View>
         <Footer page={1} report={report} />
@@ -297,16 +361,21 @@ export function RecruitmentReportDocument({
             <Text style={s.eyebrow}>CANDIDATES &amp; REVIEW WORKLOAD</Text>
             <Text style={s.title}>Candidates and review.</Text>
           </View>
-          <PdfImage src={`${assetRoot}/report-logo.png`} style={{ width: 59, height: 40 }} />
+          <PdfImage
+            src={`${assetRoot}/report-logo.png`}
+            style={{ width: 59, height: 40 }}
+          />
         </View>
         <Text style={s.subtitle}>
-          {calendarDate(r.period.fromDate)} to {calendarDate(r.period.throughDate)}
+          {calendarDate(r.period.fromDate)} to{' '}
+          {calendarDate(r.period.throughDate)}
         </Text>
         <View style={s.section}>
           <Text style={s.sectionTitle}>Candidate registrations</Text>
           <Text style={s.footnote}>
-            {count(r.registrations.current)} registrations · {changeLabel(r.registrations)} ·{' '}
-            {count(r.registrations.previous)} previously
+            {count(r.registrations.current)} registrations ·{' '}
+            {changeLabel(r.registrations)} · {count(r.registrations.previous)}{' '}
+            previously
           </Text>
           <Trend
             daily={r.registrations.daily}
@@ -315,9 +384,32 @@ export function RecruitmentReportDocument({
           />
         </View>
         <View style={s.section}>
-          <Text style={s.sectionTitle}>Current review stages</Text>
+          {r.reviews ? (
+            <View style={{ ...s.box, padding: 10 }}>
+              <Text style={s.sectionTitle}>
+                Applications reviewed · {count(r.reviews.current)}
+              </Text>
+              <Text style={s.footnote}>
+                {count(r.reviews.receivedThisPeriod.count)} received this period
+                ({r.reviews.receivedThisPeriod.percentage}%) ·{' '}
+                {count(r.reviews.receivedEarlier.count)} received earlier (
+                {r.reviews.receivedEarlier.percentage}%)
+              </Text>
+              <Text style={{ ...s.footnote, marginTop: 3 }}>
+                {count(r.reviews.shortlisted)} shortlisted ·{' '}
+                {count(r.reviews.rejected)} rejected · First review:{' '}
+                {r.reviews.averageFirstReviewDays === null
+                  ? 'not available'
+                  : `${r.reviews.averageFirstReviewDays} days on average`}
+              </Text>
+            </View>
+          ) : null}
+          <Text style={{ ...s.sectionTitle, marginTop: r.reviews ? 8 : 0 }}>
+            Current review stages
+          </Text>
           <Text style={s.footnote}>
-            Current state of applications received in the selected period, not a historical funnel.
+            Current state of applications received in the selected period, not a
+            historical funnel.
           </Text>
           <View style={{ ...s.row, marginTop: 12, alignItems: 'flex-start' }}>
             {stages.map(([key, label, colour]) => (
@@ -336,13 +428,19 @@ export function RecruitmentReportDocument({
                 x={
                   (stages
                     .slice(0, index)
-                    .reduce((total, [stage]) => total + r.applications.currentStages[stage], 0) /
+                    .reduce(
+                      (total, [stage]) =>
+                        total + r.applications.currentStages[stage],
+                      0,
+                    ) /
                     Math.max(1, r.applications.current)) *
                   523
                 }
                 y="0"
                 width={
-                  (r.applications.currentStages[key] / Math.max(1, r.applications.current)) * 523
+                  (r.applications.currentStages[key] /
+                    Math.max(1, r.applications.current)) *
+                  523
                 }
                 height="10"
                 fill={colour}
@@ -351,7 +449,9 @@ export function RecruitmentReportDocument({
           </Svg>
         </View>
         <View style={s.section}>
-          <Text style={s.sectionTitle}>Candidate snapshot · current accounts</Text>
+          <Text style={s.sectionTitle}>
+            Candidate snapshot · current accounts
+          </Text>
           <View style={{ ...s.row, alignItems: 'stretch', marginTop: 8 }}>
             {[
               ['Registered candidates', r.candidates.registered],
@@ -360,22 +460,30 @@ export function RecruitmentReportDocument({
             ].map(([label, value]) => (
               <View key={label} style={s.metric}>
                 <Text style={s.metricLabel}>{label}</Text>
-                <Text style={{ ...s.metricValue, fontSize: 18 }}>{count(value as number)}</Text>
+                <Text style={{ ...s.metricValue, fontSize: 18 }}>
+                  {count(value as number)}
+                </Text>
               </View>
             ))}
           </View>
         </View>
         <View style={s.section}>
-          <Text style={s.sectionTitle}>Current workload · all applications</Text>
-          <View style={{ ...s.row, gap: 12, alignItems: 'stretch', marginTop: 8 }}>
+          <Text style={s.sectionTitle}>
+            Current workload · all applications
+          </Text>
+          <View
+            style={{ ...s.row, gap: 12, alignItems: 'stretch', marginTop: 8 }}
+          >
             <View style={{ ...s.box, width: '49%' }}>
-              <Text style={s.metricLabel}>Awaiting first review over seven days</Text>
+              <Text style={s.metricLabel}>Awaiting review over seven days</Text>
               <Text style={{ ...s.metricValue, fontSize: 18 }}>
                 {count(r.workload.pendingOlderThanSevenDays)}
               </Text>
             </View>
             <View style={{ ...s.box, width: '49%' }}>
-              <Text style={s.metricLabel}>Open vacancies with no lifetime applications</Text>
+              <Text style={s.metricLabel}>
+                Open vacancies with no lifetime applications
+              </Text>
               <Text style={{ ...s.metricValue, fontSize: 18 }}>
                 {count(r.workload.openVacanciesWithoutApplications)}
               </Text>
@@ -383,19 +491,18 @@ export function RecruitmentReportDocument({
           </View>
         </View>
         <View style={s.section}>
-          <Text style={s.sectionTitle}>Reading this report</Text>
-          <Text style={s.footnote}>
-            Distinct applicants counts each candidate once per period. Registrations count accounts
-            created in the period that still exist. Deleted accounts and historical profile states
-            cannot be reconstructed.
+          <Text style={{ ...s.footnote, fontSize: 8 }}>
+            Unique applicants count once per period. Registrations count
+            existing accounts created then; deleted records cannot be
+            reconstructed. Snapshots show current records. No hiring outcomes
+            are inferred.
           </Text>
-          <Text style={{ ...s.footnote, marginTop: 4 }}>
-            Snapshots and workload reflect current records, not the selected historical period. No
-            hiring outcomes are inferred. Longer trends show calendar week totals; previous activity
-            is aligned by elapsed day.
-          </Text>
-          <Text style={{ ...s.footnote, marginTop: 8 }}>
-            Generated {generated} · {report.timeZone}
+          <Text style={{ ...s.footnote, fontSize: 8, marginTop: 3 }}>
+            Reviewed counts unique applications with recorded staff status
+            changes in the period. First-review time uses{' '}
+            {count(r.reviews?.firstReviewSamples || 0)} recorded first reviews;
+            unlogged history is not inferred. Long charts show calendar weeks;
+            comparisons align by elapsed day.
           </Text>
         </View>
         <Footer page={2} report={report} />
@@ -404,7 +511,9 @@ export function RecruitmentReportDocument({
   )
 }
 
-export async function downloadRecruitmentPdf(report: ApplicationAnalyticsSummary) {
+export async function downloadRecruitmentPdf(
+  report: ApplicationAnalyticsSummary,
+) {
   const assetRoot = window.location.origin
   registerReportFonts(assetRoot)
   const blob = await pdf(

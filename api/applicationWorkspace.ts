@@ -18,6 +18,7 @@ import type {
   ApplicationWorkspaceFilters,
   AnalyticsPeriodSelection,
   VacancyAnalyticsResponse,
+  VacancyAnalyticsFilters,
 } from '@/types/types'
 import type { ApplicationStatus } from '@/constants/enums'
 import { apiPath } from './base'
@@ -202,6 +203,11 @@ export const analyticsParams = (selection: AnalyticsPeriodSelection = {}) => new
   Object.entries(selection).filter(([, value]) => value !== undefined && value !== '') as Array<[string, string]>,
 )
 
+export const fetchApplicationConfirmationHealth = async () => {
+  const response = await fetch(apiPath('/admin/applications/analytics/confirmations'), { credentials: 'include', cache: 'no-store' })
+  return (await readApiResponse<ApiSuccess<ApplicationAnalyticsSummary['confirmations']>>(response, 'Unable to load confirmation email health')).data
+}
+
 export const fetchApplicationAnalyticsSummary = async (selection: AnalyticsPeriodSelection = {}) => {
   const result = await get<ApiSuccess<ApplicationAnalyticsSummary>>(
     `/admin/applications/analytics/summary?${analyticsParams(selection)}`,
@@ -210,10 +216,12 @@ export const fetchApplicationAnalyticsSummary = async (selection: AnalyticsPerio
   return result.data
 }
 
-export const fetchVacancyAnalytics = (selection: AnalyticsPeriodSelection, page: number) => {
+export const fetchVacancyAnalytics = (selection: AnalyticsPeriodSelection, page: number, filters: VacancyAnalyticsFilters = {}) => {
   const params = analyticsParams(selection)
   params.set('page', String(page))
-  params.set('limit', '20')
+  params.set('limit', '5')
+  if (filters.search) params.set('search', filters.search)
+  if (filters.sort) params.set('sort', filters.sort)
   return get<VacancyAnalyticsResponse>(`/admin/applications/analytics/vacancies?${params}`, 'Unable to load vacancy analytics')
 }
 
