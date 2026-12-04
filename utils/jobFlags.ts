@@ -1,8 +1,11 @@
 import type { Job, JobFlagType } from '@/types/types'
 
-export const JOB_FLAG_PRESENTATION: Record<JobFlagType, { label: string; badge: string; card: string }> = {
+export const JOB_FLAG_PRESENTATION: Record<JobFlagType, { label: string; badge: string; cardBadge?: string; card: string }> = {
     featured: {
-        label: 'Featured', badge: 'bg-[#003B6D] text-white', card: 'border-[#003B6D] bg-blue-50',
+        label: 'Featured',
+        badge: 'bg-[#003B6D] text-white',
+        cardBadge: 'rounded-full bg-[#184aa2] text-white',
+        card: 'border-blue-100 bg-blue-50',
     },
 }
 

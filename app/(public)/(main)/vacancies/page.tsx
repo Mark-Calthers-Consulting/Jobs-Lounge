@@ -1,9 +1,5 @@
 'use client'
-import JobFlagBadges from '@/components/JobFlagBadges'
-import { hasActiveJobFlag, JOB_FLAG_PRESENTATION } from '@/utils/jobFlags'
-
 import Image from 'next/image'
-import Link from 'next/link'
 import {
   type FormEvent,
   Suspense,
@@ -16,6 +12,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import JobFilters, { type VacancyFilterState } from '@/components/JobFilters'
 import PaginationControls from '@/components/PaginationControls'
+import PublicVacancyCard from '@/components/PublicVacancyCard'
 import {
   JOB_ENUMS,
   type Category,
@@ -25,12 +22,10 @@ import {
 } from '@/constants/enums'
 import { useJobFilterOptions, useVacancies } from '@/hooks/useVacancies'
 import type {
-  Job,
   VacancyDatePosted,
   VacancyFilters,
   VacancySort,
 } from '@/types/types'
-import { publicJobLocations, publicJobLocationSummary } from '@/utils/jobPresentation'
 
 const VACANCIES_PER_PAGE = 18
 
@@ -354,43 +349,7 @@ const VacanciesContent = () => {
               ) : null}
 
               {!vacancyQuery.isLoading && !vacancyQuery.isError && jobs.length > 0
-                ? jobs.map((job: Job) => {
-                  const locations = publicJobLocations(job)
-                  return (
-                    <article key={job._id} className={`min-w-0 overflow-hidden rounded-lg border p-5 shadow-sm ${hasActiveJobFlag(job, 'featured') ? JOB_FLAG_PRESENTATION.featured.card : 'border-gray-200 bg-white'}`}>
-                      <p className="break-words text-sm text-gray-600 [overflow-wrap:anywhere]">{job.company.name}</p>
-                      <h2 className="break-words font-semibold [overflow-wrap:anywhere]">{job.title}</h2>
-                      <p className="my-2 break-words leading-5 text-gray-600 [overflow-wrap:anywhere]">
-                        {job.description.slice(0, 90)}...
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        <p className="rounded bg-[#e3e3e3] px-2 py-1 text-sm text-[#222]">{job.jobType}</p>
-                        <p className="rounded bg-[#e3e3e3] px-2 py-1 text-sm text-[#222]">{job.level} level</p>
-                        <JobFlagBadges job={job} />
-                      </div>
-                      <hr className="my-3 text-[#d4d4d4]" />
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0 flex-1 text-sm text-gray-600">
-                          <p className="break-words [overflow-wrap:anywhere]">
-                            {publicJobLocationSummary(job, { compact: true })}
-                          </p>
-                          {locations.length > 1 ? (
-                            <p className="mt-1 text-xs font-semibold text-[#184aa2]">
-                              {locations.length} locations available
-                            </p>
-                          ) : null}
-                        </div>
-                        <Link
-                          className="shrink-0 rounded bg-[#003B6D] px-5 py-2 text-sm text-white"
-                          href={`/vacancies/${job._id}`}
-                          aria-label={`View ${job.title} at ${job.company.name}`}
-                        >
-                          View job
-                        </Link>
-                      </div>
-                    </article>
-                  )
-                })
+                ? jobs.map((job) => <PublicVacancyCard key={job._id} job={job} />)
                 : null}
             </section>
 
