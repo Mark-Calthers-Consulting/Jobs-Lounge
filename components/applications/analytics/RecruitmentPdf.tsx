@@ -27,7 +27,7 @@ import {
   count,
   lineCoordinates,
   reportFilename,
-  shortDate,
+  rate,
 } from './reporting'
 import { saveDownloadedFile } from '@/api/applicationWorkspace'
 
@@ -131,8 +131,8 @@ const Stat = ({
     <Text style={s.metricValue}>{count(value.current)}</Text>
     <Text style={s.metricChange}>{changeLabel(value)}</Text>
     <Text style={{ ...s.footnote, marginTop: 4 }}>
-      Previous: {count(value.previous)}
-      {value.previous === 0 ? ` · Δ +${count(value.change)}` : ''}
+      Comparison: {count(value.previous)}
+      {value.previous === 0 ? ` · Change +${count(value.change)}` : ''}
     </Text>
   </View>
 )
@@ -147,10 +147,11 @@ function Trend({
   colour?: string
 }) {
   const points = chartPoints(daily, previousDaily)
-  const max = Math.max(
-    1,
-    ...points.flatMap((point) => [point.current, point.previous]),
+  const peak = Math.max(
+    0,
+    ...points.flatMap((point) => [point.current ?? 0, point.previous ?? 0]),
   )
+  const max = Math.max(1, peak)
   const width = 475,
     height = 88
   return (
@@ -191,33 +192,34 @@ function Trend({
             stroke={colour}
             strokeWidth="2"
           />
-          {points.length === 1 && (
-            <>
-              <Circle
-                cx={width / 2}
-                cy={height - (points[0].previous / max) * height}
-                r="3"
-                fill="#ffffff"
-                stroke="#99a5b5"
-                strokeWidth="1"
-              />
-              <Circle
-                cx={width / 2}
-                cy={height - (points[0].current / max) * height}
-                r="2"
-                fill={colour}
-              />
-            </>
+          {(['current', 'previous'] as const).map((series) =>
+            points.map((point, index) =>
+              point[series] === null ? null : (
+                <Circle
+                  key={`${series}-${index}`}
+                  cx={
+                    points.length === 1
+                      ? width / 2
+                      : (index / (points.length - 1)) * width
+                  }
+                  cy={height - (point[series]! / max) * height}
+                  r="2"
+                  fill={series === 'current' ? colour : '#99a5b5'}
+                />
+              ),
+            ),
           )}
         </G>
       </Svg>
       <View style={{ ...s.row, marginTop: -12 }}>
-        <Text style={s.footnote}>{shortDate(daily[0].date)}</Text>
+        <Text style={s.footnote}>{points[0]?.label}</Text>
         <Text style={s.footnote}>
-          Peak {count(max)} ·{' '}
-          {daily.length > 62 ? 'Weekly totals' : 'Daily counts'}
+          Peak {count(peak)} ·{' '}
+          {points[0]?.weekly
+            ? 'Calendar weeks; boundary weeks may be partial'
+            : 'Daily counts'}
         </Text>
-        <Text style={s.footnote}>{shortDate(daily.at(-1)!.date)}</Text>
+        <Text style={s.footnote}>{points.at(-1)?.label}</Text>
       </View>
       <View
         style={{
@@ -229,7 +231,8 @@ function Trend({
       >
         <Text style={{ fontSize: 9, color: colour }}>━━ Selected period</Text>
         <Text style={{ fontSize: 9, color: muted }}>
-          ┄┄ Previous period, aligned by day
+          ┄┄ Comparison period, aligned by{' '}
+          {points[0]?.weekly ? 'week position' : 'day'}
         </Text>
       </View>
     </View>
@@ -244,6 +247,21 @@ export function RecruitmentReportDocument({
   assetRoot: string
 }) {
   const r = report.recruitment
+  const unequal =
+    r.period.dayCount !== (r.period.previousDayCount || r.period.dayCount)
+  const rangeNotice = [
+    r.period.incomplete || r.period.previousIncomplete
+      ? `Today is still in progress in ${r.period.incomplete && r.period.previousIncomplete ? 'both periods' : r.period.incomplete ? 'the selected period' : 'the comparison period'}. Daily averages use calendar days.`
+      : '',
+    unequal
+      ? 'Different lengths: totals are not duration adjusted. Compare daily averages.'
+      : '',
+    r.period.overlapping
+      ? 'Periods overlap; shared dates count independently in both.'
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
   const leaders = r.topVacancies.slice(0, 10)
   const largest = Math.max(1, ...leaders.map((row) => row.applications))
   return (
@@ -255,7 +273,7 @@ export function RecruitmentReportDocument({
     >
       <Page size="A4" style={s.page}>
         <View style={s.row}>
-          <View>
+          <View style={{ width: 420 }}>
             <Text style={s.eyebrow}>RECRUITMENT INTELLIGENCE</Text>
             <Text style={s.title}>Applications, in perspective.</Text>
           </View>
@@ -265,19 +283,16 @@ export function RecruitmentReportDocument({
           />
         </View>
         <Text style={s.subtitle}>
-          {calendarDate(r.period.fromDate)} to{' '}
+          Selected period: {calendarDate(r.period.fromDate)} to{' '}
           {calendarDate(r.period.throughDate)} · {r.period.dayCount} calendar{' '}
           {r.period.dayCount === 1 ? 'day' : 'days'}
         </Text>
         <Text style={s.subtitle}>
-          Compared with {calendarDate(r.period.previousFromDate)} to{' '}
-          {calendarDate(r.period.previousThroughDate)}
+          Comparison period: {calendarDate(r.period.previousFromDate)} to{' '}
+          {calendarDate(r.period.previousThroughDate)} ·{' '}
+          {r.period.previousDayCount || r.period.dayCount} calendar days
         </Text>
-        {r.period.incomplete && (
-          <Text style={{ ...s.subtitle, color: '#986116' }}>
-            Today is still in progress. Previous-period comparisons use complete days.
-          </Text>
-        )}
+        {rangeNotice ? <Text style={s.subtitle}>{rangeNotice}</Text> : null}
         <View style={{ ...s.row, alignItems: 'stretch', marginTop: 18 }}>
           <Stat
             label="Applications received"
@@ -289,11 +304,27 @@ export function RecruitmentReportDocument({
           />
           <Stat label="New registrations" value={r.registrations} />
         </View>
+        {unequal ? (
+          <View style={{ marginTop: 8 }}>
+            {(
+              [
+                ['Applications', r.applications.dailyAverage],
+                ['Registrations', r.registrations.dailyAverage],
+              ] as const
+            ).map(([label, average]) =>
+              average ? (
+                <Text key={label} style={s.footnote}>
+                  {label} per day: {rate(average.current)} selected ·{' '}
+                  {rate(average.previous)} comparison · {changeLabel(average)}
+                </Text>
+              ) : null,
+            )}
+          </View>
+        ) : null}
         <View style={s.section}>
           <Text style={s.sectionTitle}>Application activity</Text>
           <Text style={s.footnote}>
-            Applications received, compared with the preceding equally sized
-            period.
+            Applications received in the selected and comparison periods.
           </Text>
           <Trend
             daily={r.applications.daily}
@@ -307,7 +338,7 @@ export function RecruitmentReportDocument({
           </View>
           {leaders.length ? (
             leaders.map((vacancy, index) => (
-              <View key={vacancy.jobId} style={{ marginTop: 8 }}>
+              <View key={vacancy.jobId} style={{ marginTop: 4 }}>
                 <View style={s.row}>
                   <Text style={{ fontSize: 9, width: 455 }}>
                     {index + 1}.{' '}
@@ -356,7 +387,7 @@ export function RecruitmentReportDocument({
       </Page>
       <Page size="A4" style={s.page}>
         <View style={s.row}>
-          <View>
+          <View style={{ width: 420 }}>
             <Text style={s.eyebrow}>CANDIDATES &amp; REVIEW WORKLOAD</Text>
             <Text style={s.title}>Candidates and review.</Text>
           </View>
@@ -374,7 +405,7 @@ export function RecruitmentReportDocument({
           <Text style={s.footnote}>
             {count(r.registrations.current)} registrations ·{' '}
             {changeLabel(r.registrations)} · {count(r.registrations.previous)}{' '}
-            previously
+            in comparison period
           </Text>
           <Trend
             daily={r.registrations.daily}
@@ -489,19 +520,17 @@ export function RecruitmentReportDocument({
             </View>
           </View>
         </View>
-        <View style={s.section}>
+        <View style={{ marginTop: 8 }}>
           <Text style={{ ...s.footnote, fontSize: 8 }}>
             Unique applicants count once per period. Registrations count
             existing accounts created then; deleted records cannot be
-            reconstructed. Snapshots show current records. No hiring outcomes
-            are inferred.
+            reconstructed. Snapshots show current records.
           </Text>
           <Text style={{ ...s.footnote, fontSize: 8, marginTop: 3 }}>
-            Reviewed counts unique applications with recorded staff status
-            changes in the period. First-review time uses{' '}
-            {count(r.reviews?.firstReviewSamples || 0)} recorded first reviews;
-            unlogged history is not inferred. Long charts show calendar weeks;
-            comparisons align by elapsed day.
+            Reviews use logged staff status changes; first-review timing uses{' '}
+            {count(r.reviews?.firstReviewSamples || 0)} recorded applications.
+            Charts align by elapsed day or calendar week position. Activity
+            changes do not demonstrate advertisement attribution.
           </Text>
         </View>
         <Footer page={2} report={report} />

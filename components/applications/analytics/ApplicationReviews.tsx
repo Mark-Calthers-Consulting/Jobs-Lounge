@@ -259,7 +259,7 @@ export default function ApplicationReviews({
               <Change value={reviews} />
             </div>
             <p className="mt-1 text-xs text-slate-600">
-              {count(reviews.previous)} in previous period
+              {count(reviews.previous)} in comparison period
             </p>
             <div
               aria-hidden="true"

@@ -515,6 +515,9 @@ export type AnalyticsPeriodSelection = {
   from?: string
   to?: string
   includeToday?: boolean
+  comparison?: 'previous' | 'custom'
+  compareFrom?: string
+  compareTo?: string
 }
 export type AnalyticsComparison = { current: number; previous: number; change: number; percentageChange: number | null }
 export type AnalyticsDaily = Array<{ date: string; count: number }>
@@ -534,6 +537,7 @@ export type VacancyAnalyticsRow = {
   status: JobStatus | null; applications: number; previous: number
   comparison: AnalyticsComparison; currentStages: ApplicationStageTotals
   reviews: AnalyticsComparison
+  dailyAverage?: AnalyticsComparison
 }
 export type VacancyAnalyticsResponse = { status: 'success'; data: VacancyAnalyticsRow[]; pagination: { page: number; limit: number; total: number; totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean } }
 
@@ -555,6 +559,10 @@ export type ApplicationAnalyticsSummary = {
       preset: NonNullable<AnalyticsPeriodSelection['preset']>
       dayCount: number
       incomplete: boolean
+      comparison?: 'previous' | 'custom'
+      previousDayCount?: number
+      previousIncomplete?: boolean
+      overlapping?: boolean
     }
     applications: {
       current: number
@@ -565,8 +573,9 @@ export type ApplicationAnalyticsSummary = {
       previousDaily: AnalyticsDaily
       comparison: AnalyticsComparison
       applicantComparison: AnalyticsComparison
+      dailyAverage?: AnalyticsComparison
     }
-    registrations: AnalyticsComparison & { daily: AnalyticsDaily; previousDaily: AnalyticsDaily }
+    registrations: AnalyticsComparison & { daily: AnalyticsDaily; previousDaily: AnalyticsDaily; dailyAverage?: AnalyticsComparison }
     workload: {
       pendingOlderThanSevenDays: number
       openVacanciesWithoutApplications: number

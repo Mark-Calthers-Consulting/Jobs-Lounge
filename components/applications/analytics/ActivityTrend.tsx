@@ -4,7 +4,7 @@ import {
   chartPoints,
   count,
   lineCoordinates,
-  shortDate,
+  pairedDaily,
 } from './reporting'
 import { InfoTip, panel } from './AnalyticsUi'
 import { useChartWidth } from './useChartWidth'
@@ -31,7 +31,7 @@ export default function ActivityTrend({
   const plotWidth = width - 72
   const highest = Math.max(
     1,
-    ...points.flatMap((point) => [point.current, point.previous]),
+    ...points.flatMap((point) => [point.current ?? 0, point.previous ?? 0]),
   )
   const x = (index: number) =>
     points.length === 1
@@ -47,13 +47,14 @@ export default function ActivityTrend({
           {title}
         </h3>
         <InfoTip label={title}>
-          Previous period is aligned by elapsed day. Ranges over 62 days use
-          calendar-week chart totals; exact daily counts remain in the table and
-          CSV.
+          Periods align by elapsed day. If either range exceeds 62 days, each
+          series uses its own calendar weeks, aligned by position. First and
+          last weeks may be partial. Exact dates and daily counts remain in the
+          table and CSV.
         </InfoTip>
       </div>
       <p className="mt-0.5 text-xs text-slate-500">
-        {count(current)} vs. {count(previous)} previously
+        {count(current)} selected · {count(previous)} comparison
       </p>
       {!current && !previous ? (
         <p className="my-5 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">
@@ -68,7 +69,7 @@ export default function ActivityTrend({
           aria-labelledby={`${id}-chart-title ${id}-chart-description`}
         >
           <title id={`${id}-chart-title`}>
-            {title}: selected and previous periods
+            {title}: selected and comparison periods
           </title>
           <desc id={`${id}-chart-description`}>
             {current} compared with {previous}. Exact counts are available in
@@ -120,17 +121,27 @@ export default function ActivityTrend({
               stroke={colour}
               strokeWidth="3"
             />
-            {points.length <= 14 && plotWidth / points.length >= 30
-              ? points.map((point, index) => (
-                  <g key={point.date}>
-                    <circle
-                      cx={x(index)}
-                      cy={144 - (point.current / highest) * 144}
-                      r="3.5"
-                      fill="white"
-                      stroke={colour}
-                      strokeWidth="2"
-                    />
+            {points.map((point, index) =>
+              point.current === null ? null : (
+                <g key={point.date}>
+                  <circle
+                    cx={x(index)}
+                    cy={144 - (point.current / highest) * 144}
+                    r="3.5"
+                    fill="white"
+                    stroke={colour}
+                    strokeWidth="2"
+                  >
+                    <title>
+                      Selected period: {calendarDate(point.selected!.from)} to{' '}
+                      {calendarDate(point.selected!.through)}:{' '}
+                      {count(point.current)}
+                      {point.weekly && point.selected!.days < 7
+                        ? ` · partial week (${point.selected!.days} days)`
+                        : ''}
+                    </title>
+                  </circle>
+                  {points.length <= 14 && plotWidth / points.length >= 30 ? (
                     <text
                       x={x(index)}
                       y={132 - (point.current / highest) * 144}
@@ -141,19 +152,37 @@ export default function ActivityTrend({
                     >
                       {count(point.current)}
                     </text>
-                  </g>
-                ))
-              : null}
-            {points.length === 1 ? (
-              <circle
-                cx={plotWidth / 2}
-                cy={144 - (points[0].previous / highest) * 144}
-                r="3"
-                fill="white"
-                stroke="#94a3b8"
-                strokeWidth="2"
-              />
-            ) : null}
+                  ) : null}
+                </g>
+              ),
+            )}
+            {points.map((point, index) =>
+              point.previous === null ? null : (
+                <circle
+                  key={`comparison-${index}`}
+                  cx={x(index)}
+                  cy={144 - (point.previous / highest) * 144}
+                  r={
+                    points.filter((entry) => entry.previous !== null).length ===
+                    1
+                      ? 3
+                      : 1.5
+                  }
+                  fill="white"
+                  stroke="#94a3b8"
+                  strokeWidth="2"
+                >
+                  <title>
+                    Comparison period: {calendarDate(point.comparison!.from)} to{' '}
+                    {calendarDate(point.comparison!.through)}:{' '}
+                    {count(point.previous)}
+                    {point.weekly && point.comparison!.days < 7
+                      ? ` · partial week (${point.comparison!.days} days)`
+                      : ''}
+                  </title>
+                </circle>
+              ),
+            )}
           </g>
           {points.map((point, index) =>
             (points.length <= 7 && width >= 450) ||
@@ -174,7 +203,7 @@ export default function ActivityTrend({
                 fontSize="12"
                 fill="#64748b"
               >
-                {shortDate(point.date)}
+                {point.label}
               </text>
             ) : null,
           )}
@@ -184,14 +213,20 @@ export default function ActivityTrend({
         <div className="flex gap-3 text-slate-600" aria-hidden="true">
           <span className="inline-flex items-center gap-1">
             <span className="w-4 border-t-2" style={{ borderColor: colour }} />
-            Current period
+            Selected period
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="w-4 border-t-2 border-dashed border-slate-400" />
-            Previous period
+            Comparison period
           </span>
         </div>
       </div>
+      {points[0]?.weekly ? (
+        <p className="mt-2 text-xs text-slate-500">
+          Calendar week totals. First and last weeks may be partial; points show
+          their actual dates.
+        </p>
+      ) : null}
       <details className="mt-3 border-t border-slate-100 pt-2">
         <summary className="w-fit cursor-pointer text-xs font-semibold text-[#184aa2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#184aa2]">
           View daily breakdown<span className="sr-only">: {title}</span>
@@ -202,28 +237,26 @@ export default function ActivityTrend({
             <thead className="text-slate-500">
               <tr>
                 <th scope="col" className="py-2">
-                  Date
+                  Selected date
                 </th>
                 <th scope="col">Count</th>
-                <th scope="col">Previous date</th>
+                <th scope="col">Comparison date</th>
                 <th scope="col">Count</th>
               </tr>
             </thead>
             <tbody>
-              {daily.map((day, index) => (
-                <tr key={day.date} className="border-t border-slate-100">
-                  <th scope="row" className="py-2 font-normal">
-                    {calendarDate(day.date)}
-                  </th>
-                  <td>{count(day.count)}</td>
-                  <td>
-                    {previousDaily[index]
-                      ? calendarDate(previousDaily[index].date)
-                      : '—'}
-                  </td>
-                  <td>{count(previousDaily[index]?.count || 0)}</td>
-                </tr>
-              ))}
+              {pairedDaily(daily, previousDaily).map(
+                ({ selected: day, comparison }, index) => (
+                  <tr key={index} className="border-t border-slate-100">
+                    <th scope="row" className="py-2 font-normal">
+                      {day ? calendarDate(day.date) : '—'}
+                    </th>
+                    <td>{day ? count(day.count) : '—'}</td>
+                    <td>{comparison ? calendarDate(comparison.date) : '—'}</td>
+                    <td>{comparison ? count(comparison.count) : '—'}</td>
+                  </tr>
+                ),
+              )}
             </tbody>
           </table>
         </div>

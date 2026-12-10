@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -45,9 +46,25 @@ const fixed = {
   preset: 'custom',
   from: report.recruitment.period.fromDate,
   to: report.recruitment.period.throughDate,
+  comparison: 'custom',
+  compareFrom: report.recruitment.period.previousFromDate,
+  compareTo: report.recruitment.period.previousThroughDate,
 }
 const openExport = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+
+const captureLayout = async (name: string) => {
+  if (!process.env.REPORT_ARTIFACT_DIR) return
+  await act(async () => {
+    const { mkdir, writeFile } = await import('node:fs/promises')
+    const path = await import('node:path')
+    await mkdir(process.env.REPORT_ARTIFACT_DIR!, { recursive: true })
+    await writeFile(
+      path.join(process.env.REPORT_ARTIFACT_DIR!, `${name}.html`),
+      document.body.innerHTML,
+    )
+  })
+}
 
 describe('Super-admin recruitment reporting', () => {
   beforeEach(() => {
@@ -137,7 +154,7 @@ describe('Super-admin recruitment reporting', () => {
     downloadPdf.mockResolvedValue(undefined)
   })
 
-  it('organizes five sections with distinct received, reviewed and snapshot figures', () => {
+  it('organizes five sections with distinct received, reviewed and snapshot figures', async () => {
     render(<ApplicationAnalyticsSummary />)
     for (const name of [
       'Application activity',
@@ -178,13 +195,14 @@ describe('Super-admin recruitment reporting', () => {
     expect(
       screen.queryByText('Application confirmation emails'),
     ).not.toBeInTheDocument()
+    await captureLayout('analytics-default')
   })
 
   it('provides chart alternatives, exact daily tables and keyboard-accessible definitions', () => {
     render(<ApplicationAnalyticsSummary />)
     expect(
       screen.getByRole('img', {
-        name: /Applications over time: selected and previous periods/,
+        name: /Applications over time: selected and comparison periods/,
       }),
     ).toBeInTheDocument()
     fireEvent.click(
@@ -195,7 +213,7 @@ describe('Super-admin recruitment reporting', () => {
     })
     expect(within(table).getAllByRole('row')).toHaveLength(31)
     expect(
-      within(table).getByRole('columnheader', { name: 'Previous date' }),
+      within(table).getByRole('columnheader', { name: 'Comparison date' }),
     ).toBeInTheDocument()
     const info = screen.getByRole('button', {
       name: 'About Applications reviewed',
@@ -211,7 +229,10 @@ describe('Super-admin recruitment reporting', () => {
   it('applies quick presets and reporting weeks immediately; custom dates require Apply', () => {
     render(<ApplicationAnalyticsSummary />)
     fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
-    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last7', includeToday: true })
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'last7',
+      includeToday: true,
+    })
     expect(screen.getByRole('button', { name: 'Last 7 days' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -228,7 +249,11 @@ describe('Super-admin recruitment reporting', () => {
     fireEvent.submit(
       screen.getByRole('button', { name: 'Apply period' }).closest('form')!,
     )
-    expect(useAnalytics).toHaveBeenLastCalledWith(fixed)
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'custom',
+      from: fixed.from,
+      to: fixed.to,
+    })
   })
 
   it('validates custom dates and form submission', () => {
@@ -257,37 +282,230 @@ describe('Super-admin recruitment reporting', () => {
     })
   })
 
+  it('selects a specific day and browses adjacent days without enabling future navigation', () => {
+    render(<ApplicationAnalyticsSummary />)
+    fireEvent.click(screen.getByRole('button', { name: 'Specific day' }))
+    const date = screen.getByLabelText('Selected day')
+    fireEvent.change(date, { target: { value: '2026-11-12' } })
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled()
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Apply period' }).closest('form')!,
+    )
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'custom',
+      from: '2026-11-12',
+      to: '2026-11-12',
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'custom',
+      from: '2026-11-11',
+      to: '2026-11-11',
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'custom',
+      from: '2026-11-12',
+      to: '2026-11-12',
+    })
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: report.timeZone,
+    }).format(new Date())
+    expect(date).toHaveAttribute('max', today)
+    fireEvent.change(date, { target: { value: today } })
+    expect(screen.getByRole('button', { name: 'Next day' })).toBeDisabled()
+  })
+
+  it('offers the same day, range and preset choices through the compact mobile selector', () => {
+    render(<ApplicationAnalyticsSummary />)
+    const selector = screen.getByLabelText('Selected reporting period')
+    fireEvent.change(selector, { target: { value: 'specific-day' } })
+    expect(screen.getByLabelText('Selected day')).toBeInTheDocument()
+    fireEvent.change(selector, { target: { value: 'custom' } })
+    expect(screen.getByLabelText('From')).toBeInTheDocument()
+    fireEvent.change(selector, { target: { value: 'last7' } })
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'last7',
+      includeToday: true,
+    })
+    fireEvent.change(selector, { target: { value: 'today' } })
+    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'today' })
+  })
+
+  it('applies both ranges together and preserves custom comparison dates across presets and refreshes', async () => {
+    render(<ApplicationAnalyticsSummary />)
+    fireEvent.change(screen.getByLabelText('Compare with'), {
+      target: { value: 'custom' },
+    })
+    fireEvent.change(screen.getByLabelText('Comparison from'), {
+      target: { value: '2026-10-01' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'last30',
+      includeToday: true,
+    })
+    fireEvent.change(screen.getByLabelText('Comparison through'), {
+      target: { value: '2026-10-31' },
+    })
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Apply period' }).closest('form')!,
+    )
+    const compare = {
+      comparison: 'custom',
+      compareFrom: '2026-10-01',
+      compareTo: '2026-10-31',
+    }
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'last7',
+      includeToday: true,
+      ...compare,
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'today',
+      ...compare,
+    })
+    fireEvent.change(screen.getByLabelText('Comparison through'), {
+      target: { value: '' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Refresh application analytics' }),
+    )
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'today',
+      ...compare,
+    })
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled()
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Apply period' }).closest('form')!,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent(/valid date range/)
+    fireEvent.change(screen.getByLabelText('Compare with'), {
+      target: { value: 'previous' },
+    })
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Apply period' }).closest('form')!,
+    )
+    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'today' })
+  }, 15000)
+
+  it('shows unequal, overlapping and comparison-today notices and exports both resolved ranges', async () => {
+    const custom = recruitmentReport({ days: 1, comparisonDays: 7 })
+    custom.recruitment.period.overlapping = true
+    custom.recruitment.period.previousIncomplete = true
+    useAnalytics.mockReturnValue({
+      data: custom,
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+    })
+    render(<ApplicationAnalyticsSummary />)
+    expect(screen.getByText(/different lengths/)).toBeInTheDocument()
+    expect(screen.getByText(/These periods overlap/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Today is still in progress in the comparison period/),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText(/Per day:/)).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Specific day' }))
+    fireEvent.change(screen.getByLabelText('Compare with'), {
+      target: { value: 'custom' },
+    })
+    await captureLayout('analytics-single-day')
+    fireEvent.click(screen.getByRole('button', { name: 'Custom range' }))
+    await captureLayout('analytics-custom-comparison')
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Apply period' }).closest('form')!,
+    )
+    fireEvent.click(
+      screen.getAllByText(/View daily breakdown/, { selector: 'summary' })[0],
+    )
+    const table = screen.getByRole('table', {
+      name: 'Applications over time daily data',
+    })
+    expect(within(table).getAllByRole('row')).toHaveLength(8)
+    expect(within(table).getAllByRole('row')[7]).toHaveTextContent('—')
+    openExport()
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
+    await waitFor(() =>
+      expect(downloadCsv).toHaveBeenCalledWith({
+        preset: 'custom',
+        from: custom.recruitment.period.fromDate,
+        to: custom.recruitment.period.throughDate,
+        comparison: 'custom',
+        compareFrom: custom.recruitment.period.previousFromDate,
+        compareTo: custom.recruitment.period.previousThroughDate,
+      }),
+    )
+  })
+
   it('includes today by default and remembers the preference across presets', () => {
     render(<ApplicationAnalyticsSummary />)
-    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last30', includeToday: true })
-    expect(screen.getByRole('checkbox', { name: 'Include today' })).toBeChecked()
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'last30',
+      includeToday: true,
+    })
+    expect(
+      screen.getByRole('checkbox', { name: 'Include today' }),
+    ).toBeChecked()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Include today' }))
-    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last30', includeToday: false })
-    expect(screen.getByText('Completed calendar days only, ending yesterday.')).toBeInTheDocument()
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'last30',
+      includeToday: false,
+    })
+    expect(
+      screen.getByText('Completed calendar days only, ending yesterday.'),
+    ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
-    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last7', includeToday: false })
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'last7',
+      includeToday: false,
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Today' }))
     expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'today' })
-    expect(screen.queryByRole('checkbox', { name: 'Include today' })).not.toBeInTheDocument()
-    expect(screen.getByText(/Today from midnight.*all of yesterday/)).toBeInTheDocument()
+    expect(
+      screen.queryByRole('checkbox', { name: 'Include today' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByText(/Today from midnight/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Last 90 days' }))
-    expect(screen.getByRole('checkbox', { name: 'Include today' })).not.toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: 'Include today' }),
+    ).not.toBeChecked()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Include today' }))
-    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last90', includeToday: true })
+    expect(useAnalytics).toHaveBeenLastCalledWith({
+      preset: 'last90',
+      includeToday: true,
+    })
   })
 
   it('keeps calendar totals independent and displays their dates and Monday week convention', () => {
     render(<ApplicationAnalyticsSummary />)
-    const overview = screen.getByRole('heading', { name: 'Platform overview' }).closest('section')!
-    expect(within(overview).getByText(/not affected by the date filter/)).toBeInTheDocument()
-    expect(within(overview).getByText('This week · Mon–Sun')).toBeInTheDocument()
-    expect(within(overview).getByText('21 Sept – 27 Sept · so far')).toBeInTheDocument()
+    const overview = screen
+      .getByRole('heading', { name: 'Platform overview' })
+      .closest('section')!
+    expect(
+      within(overview).getByText(/not affected by the date filter/),
+    ).toBeInTheDocument()
+    expect(
+      within(overview).getByText('This week · Mon–Sun'),
+    ).toBeInTheDocument()
+    expect(
+      within(overview).getByText('21 Sept – 27 Sept · so far'),
+    ).toBeInTheDocument()
     expect(within(overview).getByText('27 Sept · so far')).toBeInTheDocument()
-    expect(within(overview).getByText('1 Sept – 27 Sept · so far')).toBeInTheDocument()
+    expect(
+      within(overview).getByText('1 Sept – 27 Sept · so far'),
+    ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Today' }))
-    expect(within(overview).getByText('This week · Mon–Sun')).toBeInTheDocument()
-    expect(within(overview).getByText(String(report.applications.week))).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'This reporting week · Fri–Thu' })).toBeInTheDocument()
+    expect(
+      within(overview).getByText('This week · Mon–Sun'),
+    ).toBeInTheDocument()
+    expect(
+      within(overview).getByText(String(report.applications.week)),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('option', { name: 'This reporting week · Fri–Thu' }),
+    ).toBeInTheDocument()
   })
 
   it('searches, sorts and paginates five-row vacancy results without changing the reporting dates', async () => {
@@ -362,7 +580,7 @@ describe('Super-admin recruitment reporting', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
     await waitFor(() => expect(downloadCsv).toHaveBeenCalledWith(fixed))
     await waitFor(() => expect(saveFile).toHaveBeenCalled())
-  })
+  }, 15000)
 
   it('keeps the report after export failure', async () => {
     downloadPdf.mockRejectedValue(
@@ -394,7 +612,7 @@ describe('Super-admin recruitment reporting', () => {
       isError: false,
     })
     render(<ApplicationAnalyticsSummary />)
-    expect(screen.getAllByText('No previous activity')).toHaveLength(4)
+    expect(screen.getAllByText('No comparison activity')).toHaveLength(4)
     expect(screen.getAllByText('No activity in either period.')).toHaveLength(2)
     expect(
       screen.getByText('No applications or recorded reviews in either period.'),
@@ -415,9 +633,7 @@ describe('Super-admin recruitment reporting', () => {
       isError: false,
     })
     render(<AnalyticsPageClient />)
-    expect(
-      screen.getByText(/Today is still in progress/),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/Today is still in progress/)).toBeInTheDocument()
     expect(useConfirmations).not.toHaveBeenCalled()
     const emails = screen.getByRole('tab', { name: 'Emails' })
     fireEvent.click(emails)

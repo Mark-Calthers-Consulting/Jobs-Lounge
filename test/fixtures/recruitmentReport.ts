@@ -1,29 +1,45 @@
-import type { AnalyticsComparison, ApplicationAnalyticsSummary } from '@/types/types'
+import type {
+  AnalyticsComparison,
+  ApplicationAnalyticsSummary,
+} from '@/types/types'
 
 const compare = (current: number, previous: number): AnalyticsComparison => ({
   current,
   previous,
   change: current - previous,
-  percentageChange: previous ? Math.round(((current - previous) / previous) * 1000) / 10 : null,
+  percentageChange: previous
+    ? Math.round(((current - previous) / previous) * 1000) / 10
+    : null,
 })
 
 export function recruitmentReport({
   days = 30,
   empty = false,
   large = false,
-}: { days?: number; empty?: boolean; large?: boolean } = {}): ApplicationAnalyticsSummary {
+  comparisonDays = days,
+}: {
+  days?: number
+  empty?: boolean
+  large?: boolean
+  comparisonDays?: number
+} = {}): ApplicationAnalyticsSummary {
   const start = Date.UTC(2026, 8, 27) - days * 86400000
   const daily = Array.from({ length: days }, (_, index) => ({
     date: new Date(start + index * 86400000).toISOString().slice(0, 10),
     count: empty ? 0 : ((index * 7 + 13) % 47) + (large ? 65000 : 0),
   }))
-  const previousDaily = daily.map((row, index) => ({
-    date: new Date(start + (index - days) * 86400000).toISOString().slice(0, 10),
+  const previousDaily = Array.from({ length: comparisonDays }, (_, index) => ({
+    date: new Date(start + (index - comparisonDays) * 86400000)
+      .toISOString()
+      .slice(0, 10),
     count: empty ? 0 : index % 19,
   }))
   const current = daily.reduce((total, row) => total + row.count, 0)
   const previous = previousDaily.reduce((total, row) => total + row.count, 0)
-  const registrations = daily.map((row) => ({ ...row, count: Math.floor(row.count / 7) }))
+  const registrations = daily.map((row) => ({
+    ...row,
+    count: Math.floor(row.count / 7),
+  }))
   const previousRegistrations = previousDaily.map((row) => ({
     ...row,
     count: Math.floor(row.count / 7),
@@ -43,14 +59,23 @@ export function recruitmentReport({
     recruitment: {
       reviews: {
         ...compare(empty ? 0 : 24, empty ? 0 : 16),
-        receivedThisPeriod: { count: empty ? 0 : 6, percentage: empty ? 0 : 25 },
+        receivedThisPeriod: {
+          count: empty ? 0 : 6,
+          percentage: empty ? 0 : 25,
+        },
         receivedEarlier: { count: empty ? 0 : 18, percentage: empty ? 0 : 75 },
         shortlisted: empty ? 0 : 8,
         rejected: empty ? 0 : 4,
         averageFirstReviewDays: empty ? null : 2.4,
         firstReviewSamples: empty ? 0 : 12,
-        daily: daily.map((row, index) => ({ ...row, count: empty ? 0 : index < 24 ? 1 : 0 })),
-        previousDaily: previousDaily.map((row, index) => ({ ...row, count: empty ? 0 : index < 16 ? 1 : 0 })),
+        daily: daily.map((row, index) => ({
+          ...row,
+          count: empty ? 0 : index < 24 ? 1 : 0,
+        })),
+        previousDaily: previousDaily.map((row, index) => ({
+          ...row,
+          count: empty ? 0 : index < 16 ? 1 : 0,
+        })),
       },
       period: {
         fromDate: daily[0].date,
@@ -60,6 +85,10 @@ export function recruitmentReport({
         preset: 'last30',
         dayCount: days,
         incomplete: false,
+        comparison: comparisonDays !== days ? 'custom' : 'previous',
+        previousDayCount: comparisonDays,
+        previousIncomplete: false,
+        overlapping: false,
       },
       applications: {
         current,
@@ -68,7 +97,11 @@ export function recruitmentReport({
         daily,
         previousDaily,
         comparison: compare(current, previous),
-        applicantComparison: compare(Math.floor(current / 2), Math.floor(previous / 2)),
+        dailyAverage: compare(current / days, previous / comparisonDays),
+        applicantComparison: compare(
+          Math.floor(current / 2),
+          Math.floor(previous / 2),
+        ),
         currentStages: {
           pending: Math.floor(current / 2),
           reviewed: current - Math.floor(current / 2),
@@ -83,6 +116,11 @@ export function recruitmentReport({
         ),
         daily: registrations,
         previousDaily: previousRegistrations,
+        dailyAverage: compare(
+          registrations.reduce((total, row) => total + row.count, 0) / days,
+          previousRegistrations.reduce((total, row) => total + row.count, 0) /
+            comparisonDays,
+        ),
       },
       workload: {
         pendingOlderThanSevenDays: empty ? 0 : 6,
@@ -111,7 +149,13 @@ export function recruitmentReport({
             applications: Math.max(1, Math.floor(current / (index + 3))),
           })),
     },
-    confirmations: { queued: 1, sent: 12, retrying: 0, failed: 0, retentionDays: 30 },
+    confirmations: {
+      queued: 1,
+      sent: 12,
+      retrying: 0,
+      failed: 0,
+      retentionDays: 30,
+    },
     timeZone: 'Africa/Lagos',
     generatedAt: '2026-09-27T10:00:00.000Z',
   }

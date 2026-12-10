@@ -8,16 +8,18 @@ import type {
   AnalyticsPeriodSelection,
   VacancyAnalyticsFilters,
 } from '@/types/types'
-import { count, changeLabel } from './reporting'
+import { count, changeLabel, rate } from './reporting'
 import { action, control, InfoTip, link, SectionHeading } from './AnalyticsUi'
 import { StageBreakdown } from './ApplicationReviews'
 
 export default function VacancyPerformance({
   selection,
   revision,
+  unequal = false,
 }: {
   selection: AnalyticsPeriodSelection
   revision: string
+  unequal?: boolean
 }) {
   const [page, setPage] = useState(1)
   const [input, setInput] = useState('')
@@ -150,8 +152,9 @@ export default function VacancyPerformance({
                       Change
                       <InfoTip label="Vacancy change">
                         Change in applications received compared with the
-                        preceding equal period. Biggest increase sorts by the
-                        absolute increase, not percentage.
+                        comparison period. Changes use totals, not duration
+                        adjusted rates. Biggest increase sorts by the absolute
+                        increase, not percentage.
                       </InfoTip>
                     </th>
                     <th scope="col" className="px-3 py-2">
@@ -189,8 +192,14 @@ export default function VacancyPerformance({
                             {count(row.applications)}
                           </strong>
                           <span className="mt-0.5 block text-xs text-slate-500">
-                            {count(row.previous)} previously
+                            {count(row.previous)} comparison
                           </span>
+                          {unequal && row.dailyAverage ? (
+                            <span className="mt-1 block text-xs text-slate-600">
+                              Per day: {rate(row.dailyAverage.current)} selected
+                              · {rate(row.dailyAverage.previous)} comparison
+                            </span>
+                          ) : null}
                         </td>
                         <td className="px-3 py-3 font-semibold tabular-nums">
                           {row.reviews ? count(row.reviews.current) : '—'}

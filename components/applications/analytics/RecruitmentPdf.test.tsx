@@ -56,24 +56,56 @@ describe('real visual PDF generation', () => {
     ['large-long-titles', { large: true }],
     ['full-year', { days: 366 }],
     ['today-in-progress', { days: 1 }],
+    ['unequal-custom-comparison', { days: 7, comparisonDays: 90 }],
+    ['unequal-full-year-large', { days: 366, comparisonDays: 7, large: true }],
+    ['unequal-empty', { days: 1, comparisonDays: 366, empty: true }],
+    ['unequal-overlap-in-progress', { days: 7, comparisonDays: 90 }],
   ] as const)
     it(`embeds assets and generates exactly two A4 pages for ${name}`, async () => {
       const report = recruitmentReport(options)
+      if (name === 'unequal-overlap-in-progress') {
+        const period = report.recruitment.period
+        period.incomplete =
+          period.previousIncomplete =
+          period.overlapping =
+            true
+        report.generatedAt = `${period.throughDate}T10:00:00Z`
+        for (const source of [
+          report.recruitment.applications,
+          report.recruitment.registrations,
+          report.recruitment.reviews!,
+        ]) {
+          source.previousDaily.forEach((day, index) => {
+            day.date = new Date(
+              Date.parse(period.throughDate) +
+                (index + 1 - source.previousDaily.length) * 86400000,
+            )
+              .toISOString()
+              .slice(0, 10)
+          })
+        }
+        period.previousFromDate =
+          report.recruitment.applications.previousDaily[0].date
+        period.previousThroughDate = period.throughDate
+      }
       if (name === 'today-in-progress') {
         report.recruitment.period.incomplete = true
         report.recruitment.period.preset = 'today'
-        report.recruitment.period.fromDate = report.recruitment.period.throughDate = '2026-09-27'
-        report.recruitment.period.previousFromDate = report.recruitment.period.previousThroughDate = '2026-09-26'
-        for (const source of [report.recruitment.applications, report.recruitment.registrations, report.recruitment.reviews!]) {
+        report.recruitment.period.fromDate =
+          report.recruitment.period.throughDate = '2026-09-27'
+        report.recruitment.period.previousFromDate =
+          report.recruitment.period.previousThroughDate = '2026-09-26'
+        for (const source of [
+          report.recruitment.applications,
+          report.recruitment.registrations,
+          report.recruitment.reviews!,
+        ]) {
           source.daily[0].date = '2026-09-27'
           source.previousDaily[0].date = '2026-09-26'
         }
       }
       const bytes = await renderToBuffer(
-        <RecruitmentReportDocument
-          report={report}
-          assetRoot={root}
-        />,
+        <RecruitmentReportDocument report={report} assetRoot={root} />,
       )
       if (process.env.REPORT_ARTIFACT_DIR) {
         await mkdir(process.env.REPORT_ARTIFACT_DIR, { recursive: true })

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import type { IconType } from 'react-icons'
 import { PiArrowDown, PiArrowUp, PiInfo } from 'react-icons/pi'
 import type { AnalyticsComparison } from '@/types/types'
-import { count } from './reporting'
+import { count, rate } from './reporting'
 
 export const control =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#184aa2] disabled:cursor-not-allowed disabled:opacity-50'
@@ -141,7 +141,7 @@ export function Change({ value }: { value: AnalyticsComparison }) {
   if (value.previous === 0)
     return (
       <span className="text-xs font-medium text-slate-500">
-        No previous activity
+        No comparison activity
       </span>
     )
   if (!value.change)
@@ -172,11 +172,13 @@ export function Metric({
   value,
   icon: Icon,
   info,
+  dailyAverage,
 }: {
   label: string
   value: AnalyticsComparison
   icon: IconType
   info: string
+  dailyAverage?: AnalyticsComparison
 }) {
   return (
     <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-4">
@@ -192,8 +194,22 @@ export function Metric({
         <Change value={value} />
       </dd>
       <p className="mt-1 text-xs text-slate-600">
-        {count(value.previous)} in previous period
+        {count(value.previous)} in comparison period
       </p>
+      {dailyAverage ? (
+        <p className="mt-2 text-xs text-slate-600">
+          Per day: <strong>{rate(dailyAverage.current)}</strong> selected ·{' '}
+          <strong>{rate(dailyAverage.previous)}</strong> comparison
+          <br />
+          <span>
+            {rate(Math.abs(dailyAverage.change))}{' '}
+            {dailyAverage.change < 0 ? 'fewer' : 'more'} per day ·{' '}
+            {dailyAverage.previous === 0
+              ? 'No comparison activity'
+              : `${dailyAverage.percentageChange! > 0 ? '+' : ''}${dailyAverage.percentageChange}%`}
+          </span>
+        </p>
+      ) : null}
     </div>
   )
 }
