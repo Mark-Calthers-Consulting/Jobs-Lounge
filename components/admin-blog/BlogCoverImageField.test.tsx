@@ -51,4 +51,11 @@ describe('blog cover image field', () => {
     expect(onAltChange).toHaveBeenCalledWith('Updated')
     expect(onRemove).toHaveBeenCalled()
   })
+
+  it('shows the selected original file size and dimensions with accessible errors', () => {
+    render(<BlogCoverImageField alt="" removed={false} disabled={false} error="The cover upload could not be processed." fileDetails={{ name: 'career-workspace.png', bytes: 1_700_000, width: 1536, height: 1024 }} onChoose={vi.fn()} onAltChange={vi.fn()} onRemove={vi.fn()} />)
+    expect(screen.getByText(/career-workspace.png · 1.62 MB · 1536 × 1024/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Cover image file')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Cover image file')).toHaveAccessibleDescription(/The cover upload could not be processed/)
+  })
 })

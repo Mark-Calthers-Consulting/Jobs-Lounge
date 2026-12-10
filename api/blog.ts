@@ -12,6 +12,7 @@ import type {
     UpdateBlogPostPayload,
 } from '@/types/types'
 import { readApiResponse } from './errors'
+import { saveArticleInChunks, type BlogWriteOptions } from './blogUpload'
 
 export const getAllBlogPosts = async (
     page = 1,
@@ -27,19 +28,6 @@ export const getAllBlogPosts = async (
         credentials: 'include',
     })
     return readApiResponse<PaginatedResponse<BlogPostSummary>>(res, 'Failed to fetch blog posts')
-}
-
-const blogFormData = (payload: object) => {
-    const formData = new FormData()
-    Object.entries(payload).forEach(([key, value]) => {
-        if (value === undefined) return
-        if (key === 'coverImageFile' && value instanceof File) {
-            formData.set('coverImage', value)
-            return
-        }
-        formData.set(key, String(value))
-    })
-    return formData
 }
 
 export const fetchAdminBlogPosts = async (
@@ -73,29 +61,17 @@ export const fetchAdminBlogPost = async (postId: string): Promise<BlogPost> => {
     return result.data
 }
 
-export const createBlogPost = async (
-    post: CreateBlogPostPayload,
-): Promise<BlogPost> => {
-    const res = await csrfFetch(apiPath('/admin/blog'), {
-        method: 'POST',
-        body: blogFormData(post),
-    })
-    const result = await readApiResponse<ApiSuccess<BlogPost>>(res, 'Unable to create article')
-    return result.data
-}
+export const createBlogPost = async ({ onUploadProgress, saveAttempt, ...post }: CreateBlogPostPayload & BlogWriteOptions): Promise<BlogPost> =>
+    saveArticleInChunks(post, 'create', undefined, { onUploadProgress, saveAttempt })
 
 export const updateBlogPost = async ({
     postId,
     version,
+    onUploadProgress,
+    saveAttempt,
     ...updates
-}: UpdateBlogPostPayload): Promise<BlogPost> => {
-    const res = await csrfFetch(apiPath(`/admin/blog/${encodeURIComponent(postId)}`), {
-        method: 'PATCH',
-        body: blogFormData({ ...updates, version }),
-    })
-    const result = await readApiResponse<ApiSuccess<BlogPost>>(res, 'Unable to update article')
-    return result.data
-}
+}: UpdateBlogPostPayload & BlogWriteOptions): Promise<BlogPost> =>
+    saveArticleInChunks({ ...updates, version }, 'update', postId, { onUploadProgress, saveAttempt })
 
 export const deleteBlogPost = async ({
     postId,

@@ -13,6 +13,8 @@ type BlogCoverImageFieldProps = {
   removed: boolean
   disabled: boolean
   error?: string
+  fileDetails?: { name: string; bytes: number; width: number; height: number }
+  checking?: boolean
   onChoose: (file: File) => void
   onAltChange: (value: string) => void
   onRemove: () => void
@@ -25,6 +27,8 @@ const BlogCoverImageField = ({
   removed,
   disabled,
   error,
+  fileDetails,
+  checking,
   onChoose,
   onAltChange,
   onRemove,
@@ -36,7 +40,7 @@ const BlogCoverImageField = ({
     <fieldset className="border-t border-slate-200 pt-5" aria-describedby="blog-cover-help">
       <legend className="text-sm font-semibold text-slate-900">Cover image</legend>
       <p id="blog-cover-help" className="mt-1 text-xs leading-5 text-slate-500">
-        Optional. Use a landscape JPEG, PNG, or WebP image, ideally 1600 × 900. Maximum 5MB.
+        Optional. Use a landscape JPEG, PNG, or WebP image, ideally 1600 × 900 and at least 800 × 450. Maximum 5MB per image. Larger files are sent in small pieces.
       </p>
 
       <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
@@ -65,6 +69,8 @@ const BlogCoverImageField = ({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             disabled={disabled}
+            aria-invalid={Boolean(error)}
+            aria-describedby={`blog-cover-help${error ? ' blog-coverImage-error' : ''}`}
             className="sr-only"
             onChange={(event) => {
               const file = event.target.files?.[0]
@@ -94,6 +100,11 @@ const BlogCoverImageField = ({
           ) : null}
         </div>
       </div>
+      {checking ? <p role="status" className="mt-2 text-xs text-slate-600">Checking image dimensions…</p> : fileDetails ? (
+        <p className="mt-2 break-words text-xs text-slate-600">
+          {fileDetails.name} · {fileDetails.bytes >= 1024 * 1024 ? `${(fileDetails.bytes / 1024 / 1024).toFixed(2)} MB` : `${Math.ceil(fileDetails.bytes / 1024)} KB`} · {fileDetails.width} × {fileDetails.height}
+        </p>
+      ) : null}
       {error ? <p id="blog-coverImage-error" className="mt-2 text-xs text-red-700">{error}</p> : null}
 
       {displayedImage ? (

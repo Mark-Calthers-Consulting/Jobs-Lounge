@@ -13,6 +13,7 @@ import {
 import { toast } from 'sonner'
 
 import { ApiError } from '@/api/errors'
+import { BlogSaveUnconfirmedError, checkArticleSave, type BlogSaveAttempt, type BlogUploadProgress } from '@/api/blogUpload'
 import MarkdownArticle from '@/components/MarkdownArticle'
 import Modal from '@/components/Modal'
 import BlogDeleteModal from '@/components/admin-blog/BlogDeleteModal'
@@ -118,10 +119,16 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
   const [coverAlt, setCoverAlt] = useState(existing?.coverImage?.alt || '')
   const [initialCoverAlt, setInitialCoverAlt] = useState(existing?.coverImage?.alt || '')
   const [removeCoverImage, setRemoveCoverImage] = useState(false)
+  const [coverDimensions, setCoverDimensions] = useState<{ width: number; height: number }>()
+  const [coverChecking, setCoverChecking] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<BlogUploadProgress | null>(null)
+  const [saveError, setSaveError] = useState<Error | null>(null)
+  const saveAttemptRef = useRef<BlogSaveAttempt>({})
+  const saveInProgress = useRef(false)
   const previewUrlRef = useRef<string | undefined>(undefined)
   const coverSelectionRef = useRef(0)
 
-  const pending = createPost.isPending || updatePost.isPending || deletePost.isPending
+  const pending = createPost.isPending || updatePost.isPending || deletePost.isPending || Boolean(uploadProgress) || coverChecking
   const slugLocked = Boolean(existing?.publishedAt)
   const dirty = JSON.stringify(form) !== JSON.stringify(initialForm)
     || Boolean(coverFile)
@@ -156,10 +163,12 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
     coverSelectionRef.current = selection
     const basicError = validateBlogCoverFile(file)
     if (basicError) {
+      setCoverChecking(false)
       setErrors((current) => ({ ...current, coverImage: basicError }))
       return
     }
     try {
+      setCoverChecking(true)
       const dimensions = await readImageDimensions(file)
       if (selection !== coverSelectionRef.current) return
       const dimensionError = validateBlogCoverFile(file, dimensions)
@@ -172,6 +181,7 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
       previewUrlRef.current = previewUrl
       setCoverPreviewUrl(previewUrl)
       setCoverFile(file)
+      setCoverDimensions(dimensions)
       setRemoveCoverImage(false)
       setErrors((current) => ({ ...current, coverImage: undefined }))
     } catch (error) {
@@ -180,6 +190,8 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
         ...current,
         coverImage: error instanceof Error ? error.message : 'Choose a readable image.',
       }))
+    } finally {
+      if (selection === coverSelectionRef.current) setCoverChecking(false)
     }
   }
 
@@ -187,6 +199,8 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
     coverSelectionRef.current += 1
     clearLocalCoverPreview()
     setCoverFile(null)
+    setCoverDimensions(undefined)
+    setCoverChecking(false)
     setCoverAlt('')
     setRemoveCoverImage(Boolean(existing?.coverImage))
     setErrors((current) => ({ ...current, coverImage: undefined, coverImageAlt: undefined }))
@@ -196,6 +210,8 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
     coverSelectionRef.current += 1
     clearLocalCoverPreview()
     setCoverFile(null)
+    setCoverDimensions(undefined)
+    setCoverChecking(false)
     setCoverAlt('')
     setRemoveCoverImage(Boolean(existing?.coverImage))
     setErrors({})
@@ -222,6 +238,7 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
   }
 
   const save = async (status: BlogStatus) => {
+    if (saveInProgress.current || coverChecking) return
     const nextForm = {
       ...form,
       title: form.title.trim(),
@@ -230,7 +247,7 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
       content: form.content.trim(),
       status,
     }
-    const nextErrors = validate(nextForm)
+    const nextErrors = { ...validate(nextForm), ...(errors.coverImage ? { coverImage: errors.coverImage } : {}) }
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
       const first = Object.keys(nextErrors)[0]
@@ -238,12 +255,17 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
       return
     }
 
+    saveInProgress.current = true
+    setSaveError(null)
+    setUploadProgress({ stage: 'preparing', percent: 0 })
+    const uploadOptions = { onUploadProgress: setUploadProgress, saveAttempt: saveAttemptRef.current }
     try {
       const saved = postId && existing
         ? await updatePost.mutateAsync({
             postId,
             version: existing.__v ?? 0,
             ...nextForm,
+            ...uploadOptions,
             ...(coverFile ? { coverImageFile: coverFile, coverImageAlt: coverAlt.trim() } : {}),
             ...(!coverFile && existing.coverImage && !removeCoverImage
               ? { coverImageAlt: coverAlt.trim() }
@@ -252,11 +274,14 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
           })
         : await createPost.mutateAsync({
             ...nextForm,
+            ...uploadOptions,
             ...(coverFile ? { coverImageFile: coverFile, coverImageAlt: coverAlt.trim() } : {}),
           })
       const savedForm = formFromPost(saved)
       clearLocalCoverPreview()
       setCoverFile(null)
+      setCoverDimensions(undefined)
+      saveAttemptRef.current = {}
       setRemoveCoverImage(false)
       setCoverAlt(saved.coverImage?.alt || '')
       setInitialCoverAlt(saved.coverImage?.alt || '')
@@ -266,6 +291,7 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
       toast.success(status === 'Published' ? 'Article published' : 'Draft saved')
       if (!postId) router.replace(`/admin-center/blog/${saved._id}/edit`)
     } catch (error) {
+      setSaveError(error instanceof Error ? error : new Error('Unable to save article. Your form has been kept.'))
       if (error instanceof ApiError) {
         setErrors(serverFieldErrors(error))
         if (error.code === 'BLOG_CONFLICT') {
@@ -274,12 +300,36 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
         }
       }
       toast.error(error instanceof Error ? error.message : 'Unable to save article')
+    } finally {
+      saveInProgress.current = false
+      setUploadProgress(null)
     }
   }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     void save(form.status)
+  }
+
+  const checkSave = async () => {
+    if (saveInProgress.current) return
+    saveInProgress.current = true
+    setUploadProgress({ stage: 'checking', percent: 100 })
+    try {
+      const receipt = await checkArticleSave(saveAttemptRef.current)
+      if (receipt.state === 'completed' && receipt.result) {
+        setSaveError(new BlogSaveUnconfirmedError('Your earlier save completed. Open the saved article before applying further edits. Your current form has been kept.', receipt.result.data._id))
+      } else if (receipt.state === 'open' || receipt.retryable) {
+        setSaveError(new Error('The earlier save did not complete. Your form and selected cover have been kept. Try Save Draft or Publish again to resume.'))
+      } else {
+        setSaveError(new BlogSaveUnconfirmedError('Your earlier save is still processing. Check its status again shortly. Your form has been kept.'))
+      }
+    } catch {
+      setSaveError(new BlogSaveUnconfirmedError('We could not confirm whether the article was saved. Check its status again before starting a new save. Your form has been kept.'))
+    } finally {
+      saveInProgress.current = false
+      setUploadProgress(null)
+    }
   }
 
   const confirmDelete = async (confirmationTitle: string) => {
@@ -348,7 +398,7 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
       </div>
 
       <form onSubmit={submit} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.8fr)]">
-        <section className={`${mobilePanel === 'preview' ? 'hidden lg:block' : ''} space-y-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6`}>
+        <section aria-busy={Boolean(uploadProgress)} className={`${mobilePanel === 'preview' ? 'hidden lg:block' : ''} space-y-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6`}>
           <div>
             <label htmlFor="blog-title" className="block text-sm font-semibold text-slate-900">
               Title <span className="text-red-700">*</span>
@@ -356,6 +406,7 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
             <input
               id="blog-title"
               value={form.title}
+              disabled={pending}
               onChange={(event) => change('title', event.target.value)}
               aria-invalid={Boolean(errors.title)}
               aria-describedby={errors.title ? 'blog-title-error' : undefined}
@@ -375,6 +426,8 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
             removed={removeCoverImage}
             disabled={pending}
             error={errors.coverImage || errors.coverImageAlt}
+            fileDetails={coverFile && coverDimensions ? { name: coverFile.name, bytes: coverFile.size, ...coverDimensions } : undefined}
+            checking={coverChecking}
             onChoose={(file) => void chooseCoverImage(file)}
             onAltChange={(value) => {
               setCoverAlt(value)
@@ -390,7 +443,7 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
               <input
                 id="blog-slug"
                 value={form.slug}
-                disabled={slugLocked}
+                disabled={slugLocked || pending}
                 onChange={(event) => {
                   setSlugTouched(true)
                   change('slug', event.target.value)
@@ -418,6 +471,7 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
             <select
               id="blog-category"
               value={form.category}
+              disabled={pending}
               onChange={(event) => change('category', event.target.value as BlogCategory)}
               aria-invalid={Boolean(errors.category)}
               className="mt-2 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3"
@@ -433,6 +487,7 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
               id="blog-excerpt"
               rows={3}
               value={form.excerpt}
+              disabled={pending}
               onChange={(event) => change('excerpt', event.target.value)}
               aria-invalid={Boolean(errors.excerpt)}
               aria-describedby={errors.excerpt ? 'blog-excerpt-error' : 'blog-excerpt-help'}
@@ -456,6 +511,7 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
               id="blog-content"
               rows={22}
               value={form.content}
+              disabled={pending}
               onChange={(event) => change('content', event.target.value)}
               aria-invalid={Boolean(errors.content)}
               aria-describedby={errors.content ? 'blog-content-error' : 'blog-content-help'}
@@ -468,6 +524,26 @@ const BlogEditorForm = ({ postId, existing }: BlogEditorFormProps) => {
               </p>
             )}
           </div>
+
+          {uploadProgress ? (
+            <div role="status" aria-live="polite" className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-[#003B6D]">
+              <p className="font-semibold">{uploadProgress.stage === 'preparing' ? 'Preparing article…'
+                : uploadProgress.stage === 'uploading' ? `Uploading article${coverFile ? ' and cover' : ''} · ${uploadProgress.percent}%`
+                  : uploadProgress.stage === 'checking' ? 'Checking save status…' : 'Saving article…'}</p>
+              <progress aria-label="Article upload progress" max={100} value={uploadProgress.stage === 'preparing' ? 0 : uploadProgress.percent} className="mt-2 h-2 w-full accent-[#184aa2]" />
+              <p className="mt-2 text-xs">Keep this page open until the save is confirmed.</p>
+            </div>
+          ) : null}
+
+          {saveError ? (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+              <p>{saveError.message}</p>
+              {saveError instanceof BlogSaveUnconfirmedError ? (
+                saveError.savedPostId ? <Link href={`/admin-center/blog/${saveError.savedPostId}/edit`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block rounded font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2">Open saved article</Link>
+                  : <button type="button" disabled={pending} onClick={() => void checkSave()} className="mt-2 rounded px-3 py-2 font-semibold underline hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60">Check save status</button>
+              ) : null}
+            </div>
+          ) : null}
 
           {updatePost.error instanceof ApiError && updatePost.error.code === 'BLOG_CONFLICT' ? (
             <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
