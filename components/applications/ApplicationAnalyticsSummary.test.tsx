@@ -211,7 +211,7 @@ describe('Super-admin recruitment reporting', () => {
   it('applies quick presets and reporting weeks immediately; custom dates require Apply', () => {
     render(<ApplicationAnalyticsSummary />)
     fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
-    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last7' })
+    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last7', includeToday: true })
     expect(screen.getByRole('button', { name: 'Last 7 days' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -255,6 +255,39 @@ describe('Super-admin recruitment reporting', () => {
       from: '2026-01-03',
       to: '2026-01-31',
     })
+  })
+
+  it('includes today by default and remembers the preference across presets', () => {
+    render(<ApplicationAnalyticsSummary />)
+    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last30', includeToday: true })
+    expect(screen.getByRole('checkbox', { name: 'Include today' })).toBeChecked()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include today' }))
+    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last30', includeToday: false })
+    expect(screen.getByText('Completed calendar days only, ending yesterday.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
+    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last7', includeToday: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'today' })
+    expect(screen.queryByRole('checkbox', { name: 'Include today' })).not.toBeInTheDocument()
+    expect(screen.getByText(/Today from midnight.*all of yesterday/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Last 90 days' }))
+    expect(screen.getByRole('checkbox', { name: 'Include today' })).not.toBeChecked()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include today' }))
+    expect(useAnalytics).toHaveBeenLastCalledWith({ preset: 'last90', includeToday: true })
+  })
+
+  it('keeps calendar totals independent and displays their dates and Monday week convention', () => {
+    render(<ApplicationAnalyticsSummary />)
+    const overview = screen.getByRole('heading', { name: 'Platform overview' }).closest('section')!
+    expect(within(overview).getByText(/not affected by the date filter/)).toBeInTheDocument()
+    expect(within(overview).getByText('This week · Mon–Sun')).toBeInTheDocument()
+    expect(within(overview).getByText('21 Sept – 27 Sept · so far')).toBeInTheDocument()
+    expect(within(overview).getByText('27 Sept · so far')).toBeInTheDocument()
+    expect(within(overview).getByText('1 Sept – 27 Sept · so far')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    expect(within(overview).getByText('This week · Mon–Sun')).toBeInTheDocument()
+    expect(within(overview).getByText(String(report.applications.week))).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'This reporting week · Fri–Thu' })).toBeInTheDocument()
   })
 
   it('searches, sorts and paginates five-row vacancy results without changing the reporting dates', async () => {
@@ -383,7 +416,7 @@ describe('Super-admin recruitment reporting', () => {
     })
     render(<AnalyticsPageClient />)
     expect(
-      screen.getByText(/Includes today · this period is incomplete/),
+      screen.getByText(/Today is still in progress/),
     ).toBeInTheDocument()
     expect(useConfirmations).not.toHaveBeenCalled()
     const emails = screen.getByRole('tab', { name: 'Emails' })

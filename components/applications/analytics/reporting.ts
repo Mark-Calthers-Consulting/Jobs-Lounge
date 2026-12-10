@@ -18,6 +18,12 @@ export const shortDate = (date: string) =>
     month: 'short',
     timeZone: 'UTC',
   }).format(new Date(`${date}T12:00:00Z`))
+
+export const calendarTotalCaption = (report: ApplicationAnalyticsSummary, key: 'today' | 'week' | 'month' | 'allTime') => {
+  const dates = key !== 'allTime' ? report.applicationPeriods?.[key] : undefined
+  if (!dates) return { today: 'Since midnight', week: 'Monday through now', month: 'Month to date', allTime: 'All recorded applications' }[key]
+  return `${dates.fromDate === dates.throughDate ? shortDate(dates.fromDate) : `${shortDate(dates.fromDate)} – ${shortDate(dates.throughDate)}`} · so far`
+}
 export const changeLabel = ({ previous, change, percentageChange }: AnalyticsComparison) => {
   if (previous === 0) return 'No previous activity'
   if (change === 0) return 'No change (0%)'

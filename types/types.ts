@@ -511,9 +511,10 @@ export type ApplicationOverview = {
 }
 
 export type AnalyticsPeriodSelection = {
-  preset?: 'last7' | 'last30' | 'last90' | 'this-reporting-week' | 'last-reporting-week' | 'custom'
+  preset?: 'today' | 'last7' | 'last30' | 'last90' | 'this-reporting-week' | 'last-reporting-week' | 'custom'
   from?: string
   to?: string
+  includeToday?: boolean
 }
 export type AnalyticsComparison = { current: number; previous: number; change: number; percentageChange: number | null }
 export type AnalyticsDaily = Array<{ date: string; count: number }>
@@ -543,6 +544,7 @@ export type ApplicationAnalyticsSummary = {
     month: number
     allTime: number
   }
+  applicationPeriods?: Record<'today' | 'week' | 'month', { fromDate: string; throughDate: string }>
   recruitment: {
     reviews?: ReviewAnalytics
     period: {

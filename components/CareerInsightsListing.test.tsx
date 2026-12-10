@@ -77,6 +77,7 @@ describe('career insights listing', () => {
 
   it('introduces the page with a decorative local hero and a working vacancies link', () => {
     render(<CareerInsightsListing />)
+    expect(screen.queryByText('Career insights', { exact: true })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Make your next career move count.' })).toBeInTheDocument()
     const hero = screen.getByAltText('')
     expect(hero).toHaveAttribute('src', '/career-insights-hero.webp')

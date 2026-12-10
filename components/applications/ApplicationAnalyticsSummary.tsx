@@ -36,7 +36,7 @@ import {
   pct,
   SectionHeading,
 } from './analytics/AnalyticsUi'
-import { calendarDate, count } from './analytics/reporting'
+import { calendarDate, calendarTotalCaption, count } from './analytics/reporting'
 import { formatDateInTimeZone } from '@/utils/dateTime'
 
 function PlatformOverview({ report }: { report: Summary }) {
@@ -49,7 +49,12 @@ function PlatformOverview({ report }: { report: Summary }) {
         icon={PiStack}
         info="Current snapshots across the platform, independent of the reporting period. This week starts Monday; reporting weeks run Friday–Thursday."
       />
-      <p className="mb-3 text-xs text-slate-500">Current platform totals</p>
+      <p className="mb-3 text-xs text-slate-500">
+        Current platform totals · not affected by the date filter
+        <span className="mt-1 block">
+          As of {formatDateInTimeZone(report.generatedAt, report.timeZone, { dateStyle: 'medium', timeStyle: 'short' })} ({report.timeZone})
+        </span>
+      </p>
       <dl className="space-y-2">
         {[
           {
@@ -100,20 +105,22 @@ function PlatformOverview({ report }: { report: Summary }) {
       <h3 className="mb-2 mt-4 text-sm font-semibold text-slate-950">
         Application totals
       </h3>
+      <p className="mb-3 text-xs text-slate-500">Calendar totals, including today through the last update.</p>
       <dl className="grid grid-cols-2 gap-2">
-        {[
-          ['Today', report.applications.today],
-          ['This week', report.applications.week],
-          ['This month', report.applications.month],
-          ['All time', report.applications.allTime],
-        ].map(([label, value]) => (
+        {([
+          ['Today', 'today'],
+          ['This week · Mon–Sun', 'week'],
+          ['This month', 'month'],
+          ['All time', 'allTime'],
+        ] as const).map(([label, key]) => (
           <div
             key={label}
             className="rounded-lg border border-slate-100 px-3 py-2"
           >
             <dt className="text-xs text-slate-500">{label}</dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums">
-              {count(Number(value))}
+              {count(report.applications[key])}
+              <span className="mt-1 block text-xs font-normal text-slate-500">{calendarTotalCaption(report, key)}</span>
             </dd>
           </div>
         ))}
@@ -170,10 +177,14 @@ function NeedsAttention({ report }: { report: Summary }) {
 export default function ApplicationAnalyticsSummary() {
   const [draft, setDraft] = useState<AnalyticsPeriodSelection>({
     preset: 'last30',
+    includeToday: true,
   })
   const [applied, setApplied] = useState<AnalyticsPeriodSelection>({
     preset: 'last30',
+    includeToday: true,
   })
+  const [includeToday, setIncludeToday] = useState(true)
+  const rollingPeriod = ['last7', 'last30', 'last90'].includes(draft.preset || '')
   const [validation, setValidation] = useState('')
   const [exportError, setExportError] = useState('')
   const [exporting, setExporting] = useState<'pdf' | 'csv' | null>(null)
@@ -279,6 +290,7 @@ export default function ApplicationAnalyticsSummary() {
           >
             {(
               [
+                ['today', 'Today'],
                 ['last7', 'Last 7 days'],
                 ['last30', 'Last 30 days'],
                 ['last90', 'Last 90 days'],
@@ -288,7 +300,7 @@ export default function ApplicationAnalyticsSummary() {
                 type="button"
                 key={value}
                 aria-pressed={draft.preset === value}
-                onClick={() => choose({ preset: value })}
+                onClick={() => choose({ preset: value, ...(value !== 'today' ? { includeToday } : {}) })}
                 disabled={Boolean(exporting)}
                 className={`${action} ${draft.preset === value ? '!border-[#184aa2] !bg-[#184aa2] !text-white' : ''}`}
               >
@@ -314,8 +326,8 @@ export default function ApplicationAnalyticsSummary() {
                 <option value="" disabled>
                   Reporting week
                 </option>
-                <option value="this-reporting-week">This reporting week</option>
-                <option value="last-reporting-week">Last reporting week</option>
+                <option value="this-reporting-week">This reporting week · Fri–Thu</option>
+                <option value="last-reporting-week">Last reporting week · Fri–Thu</option>
               </select>
             </label>
             <button
@@ -385,6 +397,28 @@ export default function ApplicationAnalyticsSummary() {
             </div>
           </div>
         </div>
+        {rollingPeriod ? (
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+              <input
+                type="checkbox"
+                className="size-4 accent-[#184aa2]"
+                checked={includeToday}
+                disabled={Boolean(exporting)}
+                onChange={(event) => {
+                  setIncludeToday(event.target.checked)
+                  choose({ preset: draft.preset, includeToday: event.target.checked })
+                }}
+              />
+              Include today
+            </label>
+            <p className="text-xs text-slate-500">
+              {includeToday ? 'Calendar days including today so far, not the last 24-hour blocks.' : 'Completed calendar days only, ending yesterday.'}
+            </p>
+          </div>
+        ) : draft.preset === 'today' ? (
+          <p className="mt-4 text-xs text-slate-500">Today from midnight through the last update, compared with all of yesterday.</p>
+        ) : null}
         {draft.preset === 'custom' ? (
           <form
             onSubmit={apply}
@@ -432,8 +466,11 @@ export default function ApplicationAnalyticsSummary() {
               />
               <div>
                 <p className="font-semibold text-slate-950">
-                  {calendarDate(report.recruitment.period.fromDate)} –{' '}
-                  {calendarDate(report.recruitment.period.throughDate)}
+                  {calendarDate(report.recruitment.period.fromDate)}
+                  {report.recruitment.period.fromDate !== report.recruitment.period.throughDate ? ` – ${calendarDate(report.recruitment.period.throughDate)}` : ''}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {report.recruitment.period.dayCount} calendar {report.recruitment.period.dayCount === 1 ? 'day' : 'days'} · {report.recruitment.period.incomplete ? 'Includes today so far' : 'Completed days only'} · {report.timeZone}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
                   Compared with{' '}
@@ -443,7 +480,9 @@ export default function ApplicationAnalyticsSummary() {
               </div>
               <InfoTip label="Reporting dates">
                 Dates follow {report.timeZone}. Reporting weeks run
-                Friday–Thursday. Last 7, 30 and 90 days exclude today.
+                Friday–Thursday. Include today switches Last 7, 30 and 90 days
+                between calendar periods through now and completed days ending yesterday.
+                Today starts at midnight, not 24 hours ago.
                 Comparisons use the preceding equal number of calendar days;
                 charts align periods by elapsed day.
               </InfoTip>
@@ -458,7 +497,7 @@ export default function ApplicationAnalyticsSummary() {
         ) : null}
         {report?.recruitment.period.incomplete ? (
           <p className="mt-2 text-xs font-medium text-amber-800">
-            Includes today · this period is incomplete.
+            Today is still in progress. Previous-period comparisons use complete days.
           </p>
         ) : null}
         {dirty ? (

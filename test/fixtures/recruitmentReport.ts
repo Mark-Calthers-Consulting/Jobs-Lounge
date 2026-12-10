@@ -35,6 +35,11 @@ export function recruitmentReport({
       month: current,
       allTime: current + previous,
     },
+    applicationPeriods: {
+      today: { fromDate: '2026-09-27', throughDate: '2026-09-27' },
+      week: { fromDate: '2026-09-21', throughDate: '2026-09-27' },
+      month: { fromDate: '2026-09-01', throughDate: '2026-09-27' },
+    },
     recruitment: {
       reviews: {
         ...compare(empty ? 0 : 24, empty ? 0 : 16),

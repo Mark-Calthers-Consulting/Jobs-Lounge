@@ -200,7 +200,7 @@ export const fetchApplicationsOverview = async () => {
 }
 
 export const analyticsParams = (selection: AnalyticsPeriodSelection = {}) => new URLSearchParams(
-  Object.entries(selection).filter(([, value]) => value !== undefined && value !== '') as Array<[string, string]>,
+  Object.entries(selection).filter(([, value]) => value !== undefined && value !== '').map(([key, value]) => [key, String(value)]),
 )
 
 export const fetchApplicationConfirmationHealth = async () => {

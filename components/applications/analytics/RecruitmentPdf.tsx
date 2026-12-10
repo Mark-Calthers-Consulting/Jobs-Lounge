@@ -266,8 +266,8 @@ export function RecruitmentReportDocument({
         </View>
         <Text style={s.subtitle}>
           {calendarDate(r.period.fromDate)} to{' '}
-          {calendarDate(r.period.throughDate)} · {r.period.dayCount} calendar
-          days
+          {calendarDate(r.period.throughDate)} · {r.period.dayCount} calendar{' '}
+          {r.period.dayCount === 1 ? 'day' : 'days'}
         </Text>
         <Text style={s.subtitle}>
           Compared with {calendarDate(r.period.previousFromDate)} to{' '}
@@ -275,8 +275,7 @@ export function RecruitmentReportDocument({
         </Text>
         {r.period.incomplete && (
           <Text style={{ ...s.subtitle, color: '#986116' }}>
-            Includes today; selected period is incomplete. Previous days are
-            complete.
+            Today is still in progress. Previous-period comparisons use complete days.
           </Text>
         )}
         <View style={{ ...s.row, alignItems: 'stretch', marginTop: 18 }}>

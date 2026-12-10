@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartPoints, changeLabel, lineCoordinates, reportFilename } from './reporting'
+import { calendarTotalCaption, chartPoints, changeLabel, lineCoordinates, reportFilename } from './reporting'
 import { recruitmentReport } from '@/test/fixtures/recruitmentReport'
 
 describe('report calculations and labels', () => {
@@ -35,5 +35,12 @@ describe('report calculations and labels', () => {
     expect(reportFilename(recruitmentReport(), 'pdf')).toBe(
       'jobs-lounge-recruitment-2026-08-28-to-2026-09-26.pdf',
     )
+  })
+  it('uses authoritative calendar-total dates, with clear fallbacks for older responses', () => {
+    const report = recruitmentReport()
+    expect(calendarTotalCaption(report, 'week')).toBe('21 Sept – 27 Sept · so far')
+    expect(calendarTotalCaption(report, 'today')).toBe('27 Sept · so far')
+    expect(calendarTotalCaption({ ...report, applicationPeriods: undefined }, 'week')).toBe('Monday through now')
+    expect(calendarTotalCaption(report, 'allTime')).toBe('All recorded applications')
   })
 })

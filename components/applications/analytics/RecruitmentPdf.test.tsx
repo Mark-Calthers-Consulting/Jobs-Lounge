@@ -55,11 +55,23 @@ describe('real visual PDF generation', () => {
     ['empty', { empty: true }],
     ['large-long-titles', { large: true }],
     ['full-year', { days: 366 }],
+    ['today-in-progress', { days: 1 }],
   ] as const)
     it(`embeds assets and generates exactly two A4 pages for ${name}`, async () => {
+      const report = recruitmentReport(options)
+      if (name === 'today-in-progress') {
+        report.recruitment.period.incomplete = true
+        report.recruitment.period.preset = 'today'
+        report.recruitment.period.fromDate = report.recruitment.period.throughDate = '2026-09-27'
+        report.recruitment.period.previousFromDate = report.recruitment.period.previousThroughDate = '2026-09-26'
+        for (const source of [report.recruitment.applications, report.recruitment.registrations, report.recruitment.reviews!]) {
+          source.daily[0].date = '2026-09-27'
+          source.previousDaily[0].date = '2026-09-26'
+        }
+      }
       const bytes = await renderToBuffer(
         <RecruitmentReportDocument
-          report={recruitmentReport(options)}
+          report={report}
           assetRoot={root}
         />,
       )

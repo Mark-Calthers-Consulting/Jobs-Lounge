@@ -1,10 +1,30 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  fetchApplicationConfirmationHealth,
-  fetchVacancyAnalytics,
-} from './applicationWorkspace'
+import { analyticsParams, fetchApplicationAnalyticsSummary, fetchApplicationConfirmationHealth, fetchVacancyAnalytics, downloadRecruitmentAnalytics } from './applicationWorkspace'
+
+vi.mock('./csrf', () => ({ csrfFetch: (url: string, init?: RequestInit) => fetch(url, init) }))
 
 afterEach(() => vi.unstubAllGlobals())
+
+describe('analytics period transport', () => {
+
+  it('serializes true and false explicitly rather than dropping the completed-day choice', () => {
+    expect(analyticsParams({ preset: 'last7', includeToday: true }).get('includeToday')).toBe('true')
+    expect(analyticsParams({ preset: 'last7', includeToday: false }).get('includeToday')).toBe('false')
+    expect(analyticsParams({ preset: 'today' }).has('includeToday')).toBe(false)
+  })
+
+  it('passes the requested selection to summary, vacancy and CSV endpoints', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ status: 'success', data: {} }), { headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchApplicationAnalyticsSummary({ preset: 'last7', includeToday: false })
+    expect(new URL(fetchMock.mock.calls[0][0] as string, 'https://test.invalid').searchParams.get('includeToday')).toBe('false')
+    await fetchVacancyAnalytics({ preset: 'today' }, 1)
+    expect(new URL(fetchMock.mock.calls[1][0] as string, 'https://test.invalid').searchParams.get('preset')).toBe('today')
+    await downloadRecruitmentAnalytics({ preset: 'last30', includeToday: true })
+    expect(JSON.parse((fetchMock.mock.calls[2][1] as RequestInit).body as string)).toEqual({ preset: 'last30', includeToday: true })
+  })
+})
+
 describe('recruitment analytics requests', () => {
   it('keeps fixed period, vacancy search, sort and five-row pagination in a private request', async () => {
     const result = { status: 'success', data: [], pagination: { total: 0 } }
