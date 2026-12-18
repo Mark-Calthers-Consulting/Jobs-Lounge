@@ -57,6 +57,17 @@ export function recruitmentReport({
       month: { fromDate: '2026-09-01', throughDate: '2026-09-27' },
     },
     recruitment: {
+      hiring: {
+        hires: compare(empty ? 0 : 2, empty ? 0 : 1),
+        people: compare(empty ? 0 : 1, empty ? 0 : 1),
+        vacancies: compare(empty ? 0 : 2, empty ? 0 : 1),
+        snapshot: {
+          hires: empty ? 0 : 3,
+          people: empty ? 0 : 2,
+          vacancies: empty ? 0 : 2,
+          applicationHireRate: empty ? null : Math.round(3 / (current + previous) * 10000) / 100,
+        },
+      },
       reviews: {
         ...compare(empty ? 0 : 24, empty ? 0 : 16),
         receivedThisPeriod: {
@@ -104,8 +115,9 @@ export function recruitmentReport({
         ),
         currentStages: {
           pending: Math.floor(current / 2),
-          reviewed: current - Math.floor(current / 2),
+          reviewed: current - Math.floor(current / 2) - (empty ? 0 : 2),
           shortlisted: 0,
+          hired: empty ? 0 : 2,
           rejected: 0,
         },
       },

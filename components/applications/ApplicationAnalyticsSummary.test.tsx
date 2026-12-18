@@ -99,6 +99,7 @@ describe('Super-admin recruitment reporting', () => {
               pending: 3,
               reviewed: 6,
               shortlisted: 0,
+              hired: 0,
               rejected: 0,
             },
           },
@@ -122,6 +123,7 @@ describe('Super-admin recruitment reporting', () => {
               pending: 0,
               reviewed: 0,
               shortlisted: 0,
+              hired: 0,
               rejected: 0,
             },
           },
@@ -612,7 +614,7 @@ describe('Super-admin recruitment reporting', () => {
       isError: false,
     })
     render(<ApplicationAnalyticsSummary />)
-    expect(screen.getAllByText('No comparison activity')).toHaveLength(4)
+    expect(screen.getAllByText('No comparison activity')).toHaveLength(7)
     expect(screen.getAllByText('No activity in either period.')).toHaveLength(2)
     expect(
       screen.getByText('No applications or recorded reviews in either period.'),

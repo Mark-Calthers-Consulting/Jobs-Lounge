@@ -424,6 +424,8 @@ export type AdminApplication = {
   priority: boolean
   workflowVersion: number
   statusUpdatedAt?: string
+  hiredOn?: string
+  hireRecordedAt?: string
   highestEducation?: string
   nyscStatus?: UserNyscStatus
   yearCompletedNysc?: number
@@ -521,6 +523,8 @@ export type AnalyticsPeriodSelection = {
 }
 export type AnalyticsComparison = { current: number; previous: number; change: number; percentageChange: number | null }
 export type AnalyticsDaily = Array<{ date: string; count: number }>
+export type HiringSnapshot = { hires: number; people: number; vacancies: number; applicationHireRate: number | null }
+export type HiringAnalytics = { snapshot: HiringSnapshot; hires: AnalyticsComparison; people: AnalyticsComparison; vacancies: AnalyticsComparison }
 export type ReviewAnalytics = AnalyticsComparison & {
   receivedThisPeriod: { count: number; percentage: number }
   receivedEarlier: { count: number; percentage: number }
@@ -551,6 +555,7 @@ export type ApplicationAnalyticsSummary = {
   applicationPeriods?: Record<'today' | 'week' | 'month', { fromDate: string; throughDate: string }>
   recruitment: {
     reviews?: ReviewAnalytics
+    hiring?: HiringAnalytics
     period: {
       fromDate: string
       throughDate: string
@@ -638,6 +643,8 @@ export type ApplicationDetail = {
     priority: boolean
     workflowVersion: number
     statusUpdatedAt?: string
+    hiredOn?: string
+    hireRecordedAt?: string
     cvLink?: string
     cvDocumentId?: string
     coverLetterLink?: string
@@ -659,7 +666,9 @@ export type ApplicationDetail = {
 
 export type ApplicationActivity = {
   _id: string
-  type: 'submitted' | 'status_changed' | 'priority_changed' | 'note_added' | 'undo'
+  type: 'submitted' | 'status_changed' | 'priority_changed' | 'note_added' | 'hire_details_changed' | 'undo'
+  previousHiredOn?: string
+  newHiredOn?: string
   previousStatus?: ApplicationStatus
   newStatus?: ApplicationStatus
   previousPriority?: boolean
@@ -839,6 +848,8 @@ export type CandidateApplication = {
   _id: string
   job: Pick<Job, '_id' | 'title' | 'company' | 'status'> | null
   status: ApplicationStatus
+  hiredOn?: string
+  hireRecordedAt?: string
   cvLink?: string
   cvDocumentId?: string
   coverLetterLink?: string
@@ -856,6 +867,7 @@ export type CandidateDeletionResult = {
 }
 
 export type DashboardStats = {
+  hiring?: HiringSnapshot
   totalJobs: number
   activeJobs: number
   totalApplications?: number

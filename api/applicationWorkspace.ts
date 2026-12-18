@@ -328,19 +328,21 @@ export const updateApplicationWorkflow = async ({
   status,
   priority,
   undo,
+  hiredOn,
 }: {
   applicationId: string
   expectedVersion: number
   status?: ApplicationStatus
   priority?: boolean
   undo?: boolean
+  hiredOn?: string
 }) => {
   const response = await csrfFetch(
     apiPath(`/admin/applications/${encodeURIComponent(applicationId)}`),
     {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ expectedVersion, status, priority, undo }),
+      body: JSON.stringify({ expectedVersion, status, priority, undo, hiredOn }),
     },
   )
   const result = await readApiResponse<ApiSuccess<{ workflowVersion: number }>>(
@@ -376,15 +378,17 @@ export const bulkUpdateApplications = async ({
   applications,
   status,
   priority,
+  hiredOn,
 }: {
   applications: Array<{ applicationId: string; workflowVersion: number }>
   status?: ApplicationStatus
   priority?: boolean
+  hiredOn?: string
 }) => {
   const response = await csrfFetch(apiPath('/admin/applications/bulk'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ applications, status, priority }),
+    body: JSON.stringify({ applications, status, priority, hiredOn }),
   })
   const result = await readApiResponse<ApiSuccess<{ updated: number }>>(
     response,

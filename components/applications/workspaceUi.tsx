@@ -11,6 +11,7 @@ export const STAGES: Array<{ value: ApplicationStatus; label: string }> = [
   { value: 'pending', label: 'Awaiting review' },
   { value: 'reviewed', label: 'In review' },
   { value: 'shortlisted', label: 'Shortlisted' },
+  { value: 'hired', label: 'Hired' },
   { value: 'rejected', label: 'Rejected' },
 ]
 
@@ -22,6 +23,7 @@ export const stageTone: Record<ApplicationStatus, string> = {
   pending: 'bg-blue-50 text-blue-800 border-blue-200',
   reviewed: 'bg-amber-50 text-amber-900 border-amber-200',
   shortlisted: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  hired: 'bg-cyan-50 text-cyan-900 border-cyan-200',
   rejected: 'bg-red-50 text-red-800 border-red-200',
 }
 
@@ -36,7 +38,7 @@ export const StageCounts = ({
   totals: ApplicationStageTotals
   compact?: boolean
 }) => (
-  <div className={`grid gap-3 ${compact ? 'grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-2 xl:grid-cols-4'}`}>
+  <div className={`grid gap-3 ${compact ? 'grid-cols-2 xl:grid-cols-5' : 'sm:grid-cols-2 xl:grid-cols-5'}`}>
     {STAGES.map((stage) => (
       <div key={stage.value} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
         <p className="text-sm text-slate-500">{stage.label}</p>

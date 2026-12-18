@@ -44,6 +44,7 @@ const statusLabels: Record<ApplicationStatus, string> = {
     pending: 'Awaiting review',
     reviewed: 'Reviewed',
     shortlisted: 'Shortlisted',
+    hired: 'Hired',
     rejected: 'Rejected',
 }
 
@@ -83,6 +84,7 @@ const AdminJobPreview = ({ jobId }: { jobId: string }) => {
             pending: 0,
             reviewed: 0,
             shortlisted: 0,
+            hired: 0,
             rejected: 0,
         },
     }

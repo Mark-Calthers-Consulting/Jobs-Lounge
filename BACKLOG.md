@@ -144,3 +144,112 @@ Status: deferred
 - Add unlinking and fallback-login safeguards so candidates cannot accidentally remove their only usable authentication method.
 - Configure separate development and production web credentials/origins, update CSP for Google Identity Services, and add abuse-control, audit-redaction, accessibility, account-linking, and end-to-end authentication tests.
 - Consider One Tap and Google Workspace-based staff SSO only after the standard candidate button flow is stable; staff accounts must remain Super-admin provisioned.
+
+## Multi-company platform expansion
+
+Status: planned — architecture/product workstreams agreed; implementation not started
+
+Recorded: 17 December 2026 (Africa/Lagos).
+
+Evolve the current MCC-operated product into a platform with independent company workspaces. Keep the implemented product inventory in the [Jobs Lounge feature catalogue](../backend/docs/features.md); this section tracks the seven expansion workstreams, not shipped capabilities.
+
+Confirmed scope: external employers will **not** receive a candidate, team, newsletter or application-message email composer/sending interface. MCC's existing communication tools remain internal. Platform-owned signup/account transactional emails remain separate from employer permissions. Do not carry the existing per-person MCC email grants into external employer memberships.
+
+### 1. Separate platform administration from company workspaces
+
+- [ ] Define three access areas: Jobs Lounge platform administration, company recruitment workspaces, and the shared candidate dashboard.
+- [ ] Introduce organization records with identity, branding, status and settings; make MCC the first workspace.
+- [ ] Separate the workspace managing a vacancy from the advertised hiring company/client. Do not use `company.name` or uploader identity as the tenant boundary.
+- [ ] Classify existing records as platform-owned, organization-owned or candidate-owned before adding ownership fields. Cover vacancies, applications, review notes/activity, documents, exports/approvals, notifications, settings, audit records and queued work.
+- [ ] Design an explicit dry-run-first MCC ownership migration with backups, reconciliation, rollback/recovery and a compatible backend-first rollout. Do not assign unknown ownership silently at request time.
+- [ ] Keep platform-wide reporting, editorial administration and operational controls distinct from company-owner powers.
+
+Acceptance: MCC can operate through the new organization foundation, public listings still aggregate correctly, and a second test organization cannot access MCC's private recruitment records.
+
+### 2. Replace global employer roles with organization memberships
+
+- [ ] Add memberships with organization, user, role/capabilities, invitation/access state and revision metadata. Permit one person to belong to multiple workspaces with different permissions.
+- [ ] Define the initial company role/capability matrix, including ownership, job management, application review, CV access, exports, team management and billing; avoid automatically copying all current global Recruiter/Super-admin powers.
+- [ ] Establish server-verified workspace context from an active membership. Treat request-provided organization IDs as selectors, not authority, and reject missing/invalid context on private company paths.
+- [ ] Scope reads, writes, searches, counts, filter options, joins, bulk actions, exports, files, notifications, cache/query keys and background jobs to their authorized organization.
+- [ ] Recheck time-sensitive access for delayed jobs, membership removal and company suspension; cancellation/regranting must not revive unauthorized work.
+- [ ] Provide safe workspace switching, invitations, role changes, access revocation and ownership transfer with protection against leaving a company without an owner.
+- [ ] Make platform support/cross-company access explicit, least-privileged and audited rather than an accidental company-admin bypass.
+- [ ] Add negative cross-company tests for guessed IDs, forged workspace selectors, reused connections/caches and every sensitive read/write path.
+
+Acceptance: company ownership, active membership and the required capability are enforced on the server; a company owner is never a Jobs Lounge platform Super-admin.
+
+### 3. Define candidate privacy and employer access boundaries
+
+- [ ] Start with applicants-only employer access: an organization can review applications to its own vacancies, not search every Jobs Lounge signup or another employer's applicants.
+- [ ] Keep a shared candidate identity/profile while treating each employer's application, review stage, notes and decisions as private organization-scoped records.
+- [ ] Authorize submitted-CV access through the relevant application relationship. Do not grant unrestricted access to current profile CVs or other companies' submitted documents by knowing a candidate ID.
+- [ ] Decide which profile fields may remain synchronized into an employer's application view and which documents/assessments remain frozen, preserving the current submitted-versus-current distinction.
+- [ ] Define retention, candidate-account deletion, application withdrawal, employer offboarding and document-access consequences before external rollout; review the related notices/customer terms.
+- [ ] Keep any future consent-based searchable talent pool a separately approved product with explicit discovery/contact consent, withdrawal and access auditing.
+- [ ] Test the same candidate applying to two employers, including document replacement/removal and staff membership changes, to prove that neither employer can see the other's history.
+
+Acceptance: applying to one company never grants another company access to the candidate's private applications, notes or documents.
+
+### 4. Reuse the recruitment dashboard for employer workspaces
+
+- [ ] Reuse maintained dashboard components and workflows rather than forking an independently evolving UI for each company; preserve the current quality/responsiveness/accessibility bar.
+- [ ] Scope vacancy authoring/lifecycle, applicant search/filters, review stages/notes, submitted documents, team controls, recruitment analytics and exports to the active organization.
+- [ ] Define external-employer export permissions/approvals separately from MCC's current global approval model. Company reports must not expose platform-wide candidate/registration figures.
+- [ ] Add workspace branding and appropriate account/settings/billing navigation without exposing platform editorial, team-wide or global operations controls.
+- [ ] Exclude all employer mail composition/sending tools and routes. Verify both hidden navigation and direct API denial; do not grant external access through the existing MCC delegated-mail settings.
+- [ ] Classify platform-owned automatic signup/account messages separately; explicitly decide how existing automatic application receipts/deadline reminders apply outside MCC before reusing those workers.
+- [ ] Decide how featured placement remains platform-controlled and whether any plan includes an allowance. Keep global promotional inventory separate from organization quotas; do not grant featuring merely because a future flag exists.
+- [ ] Scope public vacancy grouping/deduplication by organization so similar openings from different employers cannot merge into one grouped card.
+
+Acceptance: approved employers receive a polished, useful hiring workspace while remaining isolated from MCC/global powers and mail-sending tools.
+
+### 5. Add subscriptions, entitlements and usage limits
+
+- [ ] Define the commercial model and initial plans without coupling paid features to staff role names.
+- [ ] Store organization subscription/entitlement state separately from membership permissions; an action must pass both authorization and applicable plan/usage checks.
+- [ ] Choose initial usage dimensions such as active vacancies, team seats, storage and advanced reporting/exports. Do not include employer email-sending quotas for a feature intentionally excluded from scope.
+- [ ] Enforce capacity atomically across API instances and concurrent requests, with clear limits/current usage rather than frontend-only checks.
+- [ ] Select a suitable payment provider after confirming currencies, local payment methods, recurring-payment support and commercial requirements.
+- [ ] Implement authenticated/signed, idempotent payment-event handling and reconciliation for upgrades, renewals, failed payments, cancellation and disputes.
+- [ ] Define downgrade/grace-period/read-only behaviour that preserves recruitment records and access to appropriate historical data; do not silently delete applications when a subscription ends.
+- [ ] Keep commercial entitlements from expanding an organization's data-access boundary or granting platform administration.
+
+Acceptance: subscription retries and concurrent usage cannot grant duplicate capacity, and a paid plan never bypasses company-data isolation.
+
+### 6. Upgrade operational reliability and shared infrastructure
+
+- [ ] Retain the existing Next.js/Express/MongoDB stack initially and design clear module/service boundaries; assess shared collections versus stronger database isolation against actual risk, contracts and tenant scale.
+- [ ] Add organization-aware indexes/compound uniqueness rules and centralized data-access enforcement. A tenant field or naming prefix alone is not a security boundary.
+- [ ] Review hosting/runtime capacity, deployment control and independently managed background workers. Upgrade hosting where measurable reliability/worker requirements justify it rather than assuming every company needs a server.
+- [ ] Replace the shared cPanel SMTP bottleneck for MCC/platform-owned transactional work with an appropriately provisioned delivery service; retain essential-message priority, safe budgets, retries and monitoring.
+- [ ] Add organization-aware job context, fair scheduling/resource limits and monitoring so one employer's exports/uploads/queries cannot exhaust the shared service.
+- [ ] Review private CV storage and a provider abstraction; assess private object storage and authorized short-lived downloads while preserving historical application references.
+- [ ] Establish isolated staging/production configuration, CI/release checks, deployment/version visibility and controlled migrations/index reconciliation.
+- [ ] Configure monitored backups, tested restores and documented recovery objectives/runbooks; account for both platform-wide recovery and company offboarding/export needs.
+- [ ] Add redacted organization-aware logs, error/latency/queue alerts, usage/cost visibility and audited support procedures, building on the separate monitoring/Operations backlog item.
+- [ ] Require tenant-boundary regression tests covering APIs, files, workers, notifications, caches, exports, membership revocation and company suspension before external access.
+
+Acceptance: production capacity, delivery, incident detection and recovery are demonstrated for the pilot load, not assumed from a successful build or an available health endpoint.
+
+### 7. Add employer onboarding and platform safeguards
+
+- [ ] Begin with manually approved pilot employers rather than immediately opening unrestricted self-service publishing.
+- [ ] Define company identity/verification requirements, responsible account ownership and safe team-invitation/account-recovery processes.
+- [ ] Build platform tools to approve, reject, suspend and offboard companies, with clear effects on public listings, memberships, queued work and retained records.
+- [ ] Define vacancy moderation, reporting/takedown, phishing/fraud checks and publishing rate limits appropriate to external advertisers.
+- [ ] Present clear public hiring-company and recruitment-manager identity; define any verified-company badge rules before displaying them.
+- [ ] Establish support channels, customer terms, privacy/data-processing responsibilities and incident/escalation procedures before charging employers.
+- [ ] Assess stronger authentication/step-up requirements for platform administrators and company owners alongside the existing staff security/MFA backlog.
+- [ ] Validate the full onboarding-to-publishing-to-applicant-review-to-offboarding journey with pilot companies before a broader commercial launch.
+
+Acceptance: platform operators can verify and stop an abusive employer without exposing another company's data or removing shared candidate accounts.
+
+### Sequencing and decisions to settle
+
+- Foundation first: ownership classification, organizations/memberships, MCC migration, centralized authorization and isolation tests (workstreams 1–3, with supporting work from 6).
+- Private pilot next: reuse the dashboard and controlled employer onboarding (4 and 7).
+- Paid launch after operational readiness: subscriptions/entitlements plus demonstrated support, delivery and recovery (5–7).
+- Decide whether MCC may also manage another organization's recruitment on its behalf; this affects delegated agency/client access and must not be inferred from the hiring-company display field.
+- Keep applicant-only employer discovery as the proposed initial boundary; revisit a cross-company talent pool only through the separately consented product workstream.
+- Custom pipelines, interviews, evaluation forms, integrations and other premium workflow additions remain later product decisions, not prerequisites automatically added to this expansion.

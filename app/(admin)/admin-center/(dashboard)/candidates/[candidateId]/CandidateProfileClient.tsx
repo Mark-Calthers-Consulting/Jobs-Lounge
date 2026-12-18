@@ -253,6 +253,7 @@ const CandidateProfileClient = ({ candidateId }: { candidateId: string }) => {
                                                     <p className="mt-1 text-sm text-gray-600">{application.job?.company?.name || 'Company not available'} · Applied {formatDate(application.createdAt, timeZone)}</p>
                                                 </div>
                                                 <span className="w-fit rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">{stageLabel(application.status)}</span>
+                                                {application.status === 'hired' && application.hiredOn && <span className="text-sm text-cyan-800">Hired on {formatCalendarDate(application.hiredOn)}</span>}
                                             </div>
                                             {application.note && <div className="mt-4 rounded-md bg-gray-50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Candidate note</p><p className="mt-1 whitespace-pre-wrap text-sm text-gray-700">{application.note}</p></div>}
                                             <div className="mt-4 flex flex-wrap gap-4">

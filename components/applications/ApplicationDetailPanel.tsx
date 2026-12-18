@@ -15,6 +15,7 @@ import { ErrorState, formatDate, LoadingState, STAGES, StatusBadge } from './wor
 import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 import AcademicAssessmentBadge from './AcademicAssessmentBadge'
 import { applicationCvUrl } from '@/api/cvs'
+import HireDateField, { displayHireDate, hireDateToday } from './HireDateField'
 
 const safeDocumentLink = (value?: string) => {
   if (!value) return undefined
@@ -40,6 +41,8 @@ export default function ApplicationDetailPanel({
   const addNote = useAddApplicationNote()
   const [note, setNote] = useState('')
   const [pendingStatus, setPendingStatus] = useState<ApplicationStatus>()
+  const [hiredOn, setHiredOn] = useState('')
+  const [stageError, setStageError] = useState('')
 
   if (!applicationId) {
     return (
@@ -58,26 +61,29 @@ export default function ApplicationDetailPanel({
   const liveCoverLetter = safeDocumentLink(candidate?.coverLetterLink)
   const academicAssessment = application.academicAssessment
 
-  const changeStatus = async (status: ApplicationStatus, undo = false) => {
+  const changeStatus = async (status: ApplicationStatus, undo = false, restored?: { expectedVersion: number; hiredOn?: string }) => {
     const previous = application.status
     try {
-      await update.mutateAsync({
+      setStageError('')
+      const result = await update.mutateAsync({
         applicationId,
-        expectedVersion: application.workflowVersion,
+        expectedVersion: restored?.expectedVersion ?? application.workflowVersion,
         status,
         undo,
+        ...(status === 'hired' ? { hiredOn: restored?.hiredOn ?? (hiredOn || undefined) } : {}),
       })
-      toast.success(`Moved to ${STAGES.find((stage) => stage.value === status)?.label}`, {
+      toast.success(status === 'hired' && previous === 'hired' ? 'Hire date updated' : `Moved to ${STAGES.find((stage) => stage.value === status)?.label}`, {
         duration: undo ? 4000 : 8000,
         action: !undo && status !== previous ? {
           label: 'Undo',
-          onClick: () => void changeStatus(previous, true),
+          onClick: () => void changeStatus(previous, true, { expectedVersion: result.workflowVersion, hiredOn: application.hiredOn }),
         } : undefined,
       })
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to change stage')
-    } finally {
       setPendingStatus(undefined)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to change stage'
+      if (status === 'hired' && !undo) setStageError(message)
+      else toast.error(message)
     }
   }
 
@@ -121,6 +127,11 @@ export default function ApplicationDetailPanel({
         disabled={update.isPending}
         size="compact"
       />
+      <Modal isOpen={pendingStatus === 'hired'} onClose={() => setPendingStatus(undefined)}
+        onSubmit={() => void changeStatus('hired')} title={application.status === 'hired' ? 'Update hire date' : 'Record hire'}
+        actionLabel={update.isPending ? 'Saving…' : 'Save hire'} disabled={update.isPending} actionDisabled={!hiredOn}
+        size="compact" body={<div className="space-y-4"><HireDateField value={hiredOn} onChange={setHiredOn} />
+          {stageError ? <p role="alert" className="text-sm text-red-300">{stageError}</p> : null}</div>} />
       <div className="sticky top-0 z-10 flex flex-wrap items-start justify-between gap-3 rounded-t-xl border-b border-slate-200 bg-white p-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -129,6 +140,7 @@ export default function ApplicationDetailPanel({
             {application.priority ? <span className="text-sm font-medium text-amber-700">★ Priority</span> : null}
           </div>
           <p className="mt-1 text-sm text-slate-500">Applied {formatDate(application.createdAt, timeZone)}</p>
+          {application.status === 'hired' && application.hiredOn ? <p className="mt-1 text-sm font-semibold text-cyan-800">Hired {displayHireDate(application.hiredOn)} <button type="button" className="ml-2 rounded text-[#184aa2] underline focus-visible:ring-2 focus-visible:ring-blue-700" onClick={() => { setHiredOn(application.hiredOn!); setStageError(''); setPendingStatus('hired') }}>Edit hire date</button></p> : null}
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => void togglePriority()} disabled={update.isPending} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">
@@ -220,7 +232,8 @@ export default function ApplicationDetailPanel({
             disabled={update.isPending}
             onChange={(event) => {
               const next = event.target.value as ApplicationStatus
-              if (next === 'rejected') setPendingStatus(next)
+              if (next === 'hired') { setHiredOn(application.hiredOn || hireDateToday(timeZone)); setStageError(''); setPendingStatus(next) }
+              else if (next === 'rejected') setPendingStatus(next)
               else void changeStatus(next)
             }}
             className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
@@ -246,7 +259,8 @@ export default function ApplicationDetailPanel({
               <li key={item._id} className="border-l-2 border-slate-200 pl-4 text-sm">
                 <p className="font-medium text-slate-800">
                   {item.type === 'note_added' ? 'Private note added' :
-                    item.type === 'status_changed' ? `Stage changed to ${item.newStatus ? STAGES.find((stage) => stage.value === item.newStatus)?.label : ''}` :
+                    item.type === 'hire_details_changed' ? `Hire date updated${item.newHiredOn ? ` to ${displayHireDate(item.newHiredOn)}` : ''}` :
+                    item.type === 'status_changed' ? `Stage changed to ${item.newStatus ? STAGES.find((stage) => stage.value === item.newStatus)?.label : ''}${item.newHiredOn ? ` · hired ${displayHireDate(item.newHiredOn)}` : ''}` :
                     item.type === 'priority_changed' ? (item.newPriority ? 'Marked as priority' : 'Priority removed') :
                     item.type === 'undo' ? 'Previous change undone' : 'Application submitted'}
                 </p>

@@ -38,6 +38,7 @@ const stages = [
   ['pending', 'Awaiting review', navy],
   ['reviewed', 'In review', '#bd7b16'],
   ['shortlisted', 'Shortlisted', '#237c69'],
+  ['hired', 'Hired', '#0e7490'],
   ['rejected', 'Rejected', red],
 ] as const
 const s = StyleSheet.create({
@@ -141,10 +142,12 @@ function Trend({
   daily,
   previousDaily,
   colour = navy,
+  compact = false,
 }: {
   daily: AnalyticsDaily
   previousDaily: AnalyticsDaily
   colour?: string
+  compact?: boolean
 }) {
   const points = chartPoints(daily, previousDaily)
   const peak = Math.max(
@@ -153,10 +156,10 @@ function Trend({
   )
   const max = Math.max(1, peak)
   const width = 475,
-    height = 88
+    height = compact ? 64 : 88
   return (
     <View style={{ marginTop: 8 }}>
-      <Svg width="523" height="116" viewBox="0 0 523 116">
+      <Svg width="523" height={height + 28} viewBox={`0 0 523 ${height + 28}`}>
         {[0, 0.5, 1].map((fraction) => (
           <Line
             key={fraction}
@@ -411,11 +414,13 @@ export function RecruitmentReportDocument({
             daily={r.registrations.daily}
             previousDaily={r.registrations.previousDaily}
             colour={red}
+            compact
           />
         </View>
         <View style={s.section}>
+          <View style={{ ...s.row, alignItems: 'stretch', gap: 10 }}>
           {r.reviews ? (
-            <View style={{ ...s.box, padding: 10 }}>
+            <View style={{ ...s.box, padding: 10, width: r.hiring ? '49%' : '100%' }}>
               <Text style={s.sectionTitle}>
                 Applications reviewed · {count(r.reviews.current)}
               </Text>
@@ -434,7 +439,14 @@ export function RecruitmentReportDocument({
               </Text>
             </View>
           ) : null}
-          <Text style={{ ...s.sectionTitle, marginTop: r.reviews ? 8 : 0 }}>
+          {r.hiring ? <View style={{ ...s.box, padding: 10, width: r.reviews ? '49%' : '100%' }}>
+            <Text style={s.sectionTitle}>Hiring outcomes</Text>
+            <Text style={s.footnote}>Hired applications: {count(r.hiring.hires.current)} · People: {count(r.hiring.people.current)} · Vacancies: {count(r.hiring.vacancies.current)}</Text>
+            <Text style={s.footnote}>Comparison hires: {count(r.hiring.hires.previous)} · {changeLabel(r.hiring.hires)}</Text>
+            <Text style={{ ...s.footnote, marginTop: 3 }}>By actual hire date. Current snapshot: {count(r.hiring.snapshot.hires)} hires · {count(r.hiring.snapshot.people)} people · {count(r.hiring.snapshot.vacancies)} vacancies. Hire rate: {r.hiring.snapshot.applicationHireRate === null ? 'not available' : `${r.hiring.snapshot.applicationHireRate}%`} of all retained applications.</Text>
+          </View> : null}
+          </View>
+          <Text style={{ ...s.sectionTitle, marginTop: r.reviews || r.hiring ? 8 : 0 }}>
             Current review stages
           </Text>
           <Text style={s.footnote}>
@@ -443,7 +455,7 @@ export function RecruitmentReportDocument({
           </Text>
           <View style={{ ...s.row, marginTop: 12, alignItems: 'flex-start' }}>
             {stages.map(([key, label, colour]) => (
-              <View key={key} style={{ width: '24%' }}>
+              <View key={key} style={{ width: '19%' }}>
                 <Text style={{ fontSize: 9, color: colour }}>{label}</Text>
                 <Text style={{ fontSize: 18, fontWeight: 600, marginTop: 4 }}>
                   {count(r.applications.currentStages[key])}

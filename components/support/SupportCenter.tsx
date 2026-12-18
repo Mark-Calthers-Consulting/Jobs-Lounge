@@ -115,7 +115,7 @@ const staffTopics: readonly HelpTopic[] = [
     href: '/admin-center/applications/by-vacancy',
     action: 'Open Vacancy inbox',
     permission: 'applications:review',
-    keywords: 'applicant candidate queue kanban board stage shortlisted rejected notes priority',
+    keywords: 'applicant candidate queue kanban board stage shortlisted hired hire date rejected notes priority',
   },
   {
     category: 'Recruitment',

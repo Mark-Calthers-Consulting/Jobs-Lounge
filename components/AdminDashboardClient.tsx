@@ -7,6 +7,7 @@ import {
   PiPlus, PiUserCircle, PiUsersThree, PiWarningCircle,
 } from 'react-icons/pi'
 import AdminAccessNotice from '@/components/AdminAccessNotice'
+import HiringOutcomes from '@/components/applications/HiringOutcomes'
 import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 import { useAdminDashboard, useAdminVacancies } from '@/hooks/useAdmin'
 import { useApplicationsOverview } from '@/hooks/useApplicationWorkspace'
@@ -25,6 +26,7 @@ const applicationStage: Record<ApplicationStatus, { label: string; tone: string 
   pending: { label: 'Awaiting review', tone: 'bg-blue-600' },
   reviewed: { label: 'In review', tone: 'bg-amber-500' },
   shortlisted: { label: 'Shortlisted', tone: 'bg-emerald-600' },
+  hired: { label: 'Hired', tone: 'bg-cyan-700' },
   rejected: { label: 'Rejected', tone: 'bg-red-500' },
 }
 
@@ -241,6 +243,8 @@ export default function AdminDashboardClient() {
         </div>
         {canReviewApplications && insights ? <p className="mt-3 text-xs text-slate-500 text-pretty">Applications and new registrations cover {calendarDate(insights.period.fromDate)} to {calendarDate(insights.period.throughDate)}, compared with the previous 30 full days in {insights.timeZone}. Other cards show current totals.</p> : null}
       </section>
+
+      {canReviewApplications ? <HiringOutcomes snapshot={dashboard.data?.hiring} /> : null}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,0.8fr)]">
         <section aria-labelledby="recent-vacancies-heading" className="overflow-hidden rounded-xl border border-slate-200 bg-white">

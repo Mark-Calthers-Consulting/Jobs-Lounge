@@ -42,7 +42,7 @@ export const ACADEMIC_ASSESSMENT_RESULTS = [
   "not-assessed",
   "not-required",
 ] as const;
-export const APPLICATION_STATUSES = ["pending", "reviewed", "shortlisted", "rejected"] as const;
+export const APPLICATION_STATUSES = ["pending", "reviewed", "shortlisted", "hired", "rejected"] as const;
 export const BLOG_STATUSES = ["Draft", "Published"] as const;
 export const BLOG_CATEGORIES = [
   "Job search",

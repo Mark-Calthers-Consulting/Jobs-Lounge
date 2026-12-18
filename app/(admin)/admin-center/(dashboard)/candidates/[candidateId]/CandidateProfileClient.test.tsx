@@ -5,7 +5,7 @@ const state = vi.hoisted(() => ({
   verifiedAt: '2026-10-31T12:30:00.000Z' as string | null,
   role: 'super-admin',
   cvLink: undefined as string | undefined,
-  applications: [] as { _id: string; cvLink?: string; cvDocumentId?: string; status: string; createdAt: string }[],
+  applications: [] as { _id: string; cvLink?: string; cvDocumentId?: string; status: string; hiredOn?: string; createdAt: string }[],
   uploadedCvs: [] as { id: string; name: string; originalName?: string }[],
 }))
 
@@ -51,6 +51,11 @@ beforeEach(() => {
 })
 
 describe('staff candidate email verification status', () => {
+  it('shows the actual hire date in staff application history', () => {
+    state.applications = [{ _id: 'hired-application', status: 'hired', hiredOn: '2026-11-12', createdAt: '2026-10-20T12:00:00Z' }]
+    render(<CandidateProfileClient candidateId="candidate-id" />)
+    expect(screen.getByText('Hired on 12 Nov 2026')).toBeInTheDocument()
+  })
   it('shows a verified badge, timestamp and diagnostics link to Super-admins', () => {
     render(<CandidateProfileClient candidateId="candidate-id" />)
     expect(screen.getByText('Email verified')).toBeInTheDocument()

@@ -21,6 +21,7 @@ const daily = Array.from({ length: 30 }, (_, index) => ({
 }))
 
 const reviewerData = {
+  hiring: { hires: 3, people: 2, vacancies: 2, applicationHireRate: 16.67 },
   totalJobs: 12,
   activeJobs: 4,
   totalApplications: 18,
@@ -41,7 +42,7 @@ const vacancyData = {
 }
 
 const applicationData = {
-  totals: { pending: 5, reviewed: 4, shortlisted: 2, rejected: 1 },
+  totals: { pending: 5, reviewed: 4, shortlisted: 2, hired: 0, rejected: 1 },
   recentApplications: [{ applicationId: 'app-1', jobId: 'job-1', name: 'Ada Okafor', title: 'Operations analyst', status: 'pending', createdAt: '2026-09-26T10:00:00.000Z' }],
   vacancyWorkloads: [{ jobId: 'job-1', title: 'Operations analyst', company: 'MCC', total: 3, byStatus: { pending: 2 } }],
 }
@@ -57,6 +58,7 @@ describe('staff dashboard home', () => {
   it('shows five clear reviewer metrics, real comparison wording and workspace links', () => {
     render(<AdminDashboardClient />)
     const snapshot = screen.getByRole('region', { name: 'Workspace snapshot' })
+    expect(screen.getByRole('region', { name: 'Hiring outcomes' })).toHaveTextContent('16.67%')
 
     expect(within(snapshot).getByRole('link', { name: /Open vacancies/ })).toHaveAttribute('href', '/admin-center/jobs?view=open')
     expect(within(snapshot).getByRole('link', { name: /Applications awaiting first review/ })).toHaveAttribute('href', '/admin-center/applications/inbox?status=pending&sort=oldest')

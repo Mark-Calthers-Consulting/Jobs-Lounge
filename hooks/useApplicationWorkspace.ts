@@ -151,6 +151,10 @@ const useWorkspaceMutation = <TVariables, TResult>(
       queryClient.invalidateQueries({ queryKey: ['adminApplications'] })
       queryClient.invalidateQueries({ queryKey: ['adminVacancies'] })
       queryClient.invalidateQueries({ queryKey: ['adminDashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['jobCandidates'] })
+      queryClient.invalidateQueries({ queryKey: ['adminCandidate'] })
+      queryClient.invalidateQueries({ queryKey: ['candidateApplications'] })
+      queryClient.invalidateQueries({ queryKey: ['candidateEmailRecipients'] })
     },
   })
 }

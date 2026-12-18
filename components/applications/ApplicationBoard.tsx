@@ -20,6 +20,8 @@ import { toast } from 'sonner'
 import type { ApplicationStatus } from '@/constants/enums'
 import type { AdminApplication, ApplicationWorkspaceFilters } from '@/types/types'
 import Modal from '@/components/Modal'
+import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
+import HireDateField, { hireDateToday } from './HireDateField'
 import { useApplicationList, useUpdateApplicationWorkflow } from '@/hooks/useApplicationWorkspace'
 import { ApplicationCard, STAGES, stageLabel } from './workspaceUi'
 
@@ -131,6 +133,7 @@ export default function ApplicationBoard({
   selectedId?: string
   onSelect: (id: string) => void
 }) {
+  const { timeZone } = usePlatformSettings()
   const update = useUpdateApplicationWorkflow()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -139,8 +142,11 @@ export default function ApplicationBoard({
   )
   const [active, setActive] = useState<AdminApplication>()
   const [rejection, setRejection] = useState<AdminApplication>()
+  const [hire, setHire] = useState<AdminApplication>()
+  const [hiredOn, setHiredOn] = useState('')
+  const [hireError, setHireError] = useState('')
 
-  const move = async (application: AdminApplication, status: ApplicationStatus, undo = false) => {
+  const move = async (application: AdminApplication, status: ApplicationStatus, undo = false, hireDate?: string) => {
     if (status === application.status) return
     const previous = application.status
     try {
@@ -149,16 +155,20 @@ export default function ApplicationBoard({
         expectedVersion: application.workflowVersion,
         status,
         undo,
+        ...(status === 'hired' ? { hiredOn: hireDate } : {}),
       })
       toast.success(`${application.name} moved to ${stageLabel(status)}`, {
         duration: undo ? 4000 : 8000,
         action: !undo ? {
           label: 'Undo',
-          onClick: () => void move({ ...application, status, workflowVersion: result.workflowVersion }, previous, true),
+          onClick: () => void move({ ...application, status, workflowVersion: result.workflowVersion }, previous, true, application.hiredOn),
         } : undefined,
       })
+      setHire(undefined)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to move application')
+      const message = error instanceof Error ? error.message : 'Unable to move application'
+      if (status === 'hired' && !undo) setHireError(message)
+      else toast.error(message)
     } finally {
       setRejection(undefined)
     }
@@ -172,12 +182,18 @@ export default function ApplicationBoard({
     const status = event.over?.data.current?.status as ApplicationStatus | undefined
     setActive(undefined)
     if (!application || !status || status === application.status) return
-    if (status === 'rejected') setRejection(application)
+    if (status === 'hired') { setHire(application); setHiredOn(hireDateToday(timeZone)); setHireError('') }
+    else if (status === 'rejected') setRejection(application)
     else void move(application, status)
   }
 
   return (
     <>
+      <Modal isOpen={Boolean(hire)} onClose={() => setHire(undefined)} title="Record hire"
+        onSubmit={() => hire && void move(hire, 'hired', false, hiredOn)} actionLabel="Save hire"
+        disabled={update.isPending} actionDisabled={!hiredOn} size="compact"
+        body={<div className="space-y-4"><HireDateField value={hiredOn} onChange={setHiredOn} />
+          {hireError ? <p role="alert" className="text-sm text-red-300">{hireError}</p> : null}</div>} />
       <Modal
         isOpen={Boolean(rejection)}
         onClose={() => setRejection(undefined)}

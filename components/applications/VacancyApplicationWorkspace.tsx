@@ -6,6 +6,8 @@ import { toast } from 'sonner'
 import type { ApplicationStatus } from '@/constants/enums'
 import type { AdminApplication } from '@/types/types'
 import Modal from '@/components/Modal'
+import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
+import HireDateField, { hireDateToday } from './HireDateField'
 import {
   useApplicationJobSummary,
   useApplicationList,
@@ -28,6 +30,7 @@ import {
 } from './workspaceUi'
 
 export default function VacancyApplicationWorkspace({ jobId }: { jobId: string }) {
+  const { timeZone } = usePlatformSettings()
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -56,6 +59,8 @@ export default function VacancyApplicationWorkspace({ jobId }: { jobId: string }
     : summary.data?.total || 0
   const [selected, setSelected] = useState<Map<string, AdminApplication>>(new Map())
   const [bulkStatus, setBulkStatus] = useState<ApplicationStatus>()
+  const [hiredOn, setHiredOn] = useState('')
+  const [bulkError, setBulkError] = useState('')
   const bulk = useBulkUpdateApplications()
 
   const setParam = (name: string, value?: string) => {
@@ -75,13 +80,13 @@ export default function VacancyApplicationWorkspace({ jobId }: { jobId: string }
           workflowVersion: item.workflowVersion,
         })),
         status: bulkStatus,
+        ...(bulkStatus === 'hired' ? { hiredOn } : {}),
       })
       toast.success(`${selected.size} applications updated`)
       setSelected(new Map())
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to update applications')
-    } finally {
       setBulkStatus(undefined)
+    } catch (error) {
+      setBulkError(error instanceof Error ? error.message : 'Unable to update applications')
     }
   }
 
@@ -116,10 +121,13 @@ export default function VacancyApplicationWorkspace({ jobId }: { jobId: string }
         onClose={() => setBulkStatus(undefined)}
         onSubmit={() => void runBulk()}
         title={`Move ${selected.size} applications?`}
-        body={<p>Every bulk stage change requires confirmation. Candidates are not notified.</p>}
+        body={<div className="space-y-4"><p>Every bulk stage change requires confirmation. Candidates are not notified.</p>
+          {bulkStatus === 'hired' ? <HireDateField value={hiredOn} onChange={setHiredOn} bulk /> : null}
+          {bulkError ? <p role="alert" className="text-sm text-red-300">{bulkError}</p> : null}</div>}
         actionLabel={`Confirm move to ${STAGES.find((stage) => stage.value === bulkStatus)?.label || ''}`}
         actionTone={bulkStatus === 'rejected' ? 'danger' : 'default'}
         disabled={bulk.isPending}
+        actionDisabled={bulkStatus === 'hired' && !hiredOn}
         size="compact"
       />
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -187,7 +195,7 @@ export default function VacancyApplicationWorkspace({ jobId }: { jobId: string }
           {selected.size ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3">
               <strong className="text-sm text-blue-950">{selected.size} selected</strong>
-              <select defaultValue="" aria-label="Bulk stage change" onChange={(event) => setBulkStatus(event.target.value as ApplicationStatus)} className="rounded-lg border border-blue-300 bg-white px-3 py-2 text-sm">
+              <select value="" aria-label="Bulk stage change" onChange={(event) => { setBulkStatus(event.target.value as ApplicationStatus); setHiredOn(hireDateToday(timeZone)); setBulkError('') }} className="rounded-lg border border-blue-300 bg-white px-3 py-2 text-sm">
                 <option value="" disabled>Move selected…</option>
                 {STAGES.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}
               </select>

@@ -69,6 +69,8 @@ Backend architecture, API contracts, deployment steps, and incident procedures l
 
 Deferred frontend product and design work is tracked in [BACKLOG.md](./BACKLOG.md).
 
+The [full Jobs Lounge feature catalogue](../backend/docs/features.md) in the surrounding workspace records implemented public, candidate, staff, Super-admin and infrastructure capabilities. The backlog also tracks the seven planned multi-company platform workstreams, including the decision not to offer external employers mail-sending tools.
+
 ## Production deployment
 
 The frontend is deployed as its own cPanel Application Manager app. It is not part of the Express backend app.

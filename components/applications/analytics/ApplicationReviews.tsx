@@ -10,11 +10,12 @@ import type {
   ApplicationStageTotals,
 } from '@/types/types'
 import { STAGES } from '../workspaceUi'
+import HiringOutcomes from '../HiringOutcomes'
 import { calendarDate, chartPoints, count, shortDate } from './reporting'
 import { Change, InfoTip, panel, pct, SectionHeading } from './AnalyticsUi'
 import { useChartWidth } from './useChartWidth'
 
-const stageColours = ['#94a3b8', '#d89629', '#26816b', '#bd2435']
+const stageColours = ['#94a3b8', '#d89629', '#26816b', '#0e7490', '#bd2435']
 
 export function StageBreakdown({
   stages,
@@ -248,7 +249,7 @@ export default function ApplicationReviews({
               Applications reviewed
               <InfoTip label="Applications reviewed">
                 Each application is counted once per period if staff move it to
-                In review, Shortlisted or Rejected. Notes, priority changes and
+                In review, Shortlisted, Hired or Rejected. Notes, priority changes and
                 undo actions are excluded.
               </InfoTip>
             </h3>
@@ -362,6 +363,7 @@ export default function ApplicationReviews({
           </div>
         </div>
       )}
+      <HiringOutcomes period={report.recruitment.hiring} />
     </section>
   )
 }
