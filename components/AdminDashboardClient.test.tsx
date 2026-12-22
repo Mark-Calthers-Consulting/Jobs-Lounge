@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminDashboardClient from './AdminDashboardClient'
 
@@ -55,10 +55,15 @@ describe('staff dashboard home', () => {
     useApplicationsOverview.mockReturnValue({ data: applicationData, isLoading: false, isError: false })
   })
 
-  it('shows five clear reviewer metrics, real comparison wording and workspace links', () => {
+  it('shows six compact reviewer metrics with hiring details collapsed by default', () => {
     render(<AdminDashboardClient />)
     const snapshot = screen.getByRole('region', { name: 'Workspace snapshot' })
-    expect(screen.getByRole('region', { name: 'Hiring outcomes' })).toHaveTextContent('16.67%')
+    const hires = within(snapshot).getByRole('button', { name: /Hired applications/ })
+    expect(hires).toHaveTextContent('3')
+    expect(hires).toHaveAttribute('aria-expanded', 'false')
+    expect(document.getElementById(hires.getAttribute('aria-controls')!)).toHaveAttribute('hidden')
+    expect(screen.queryByRole('region', { name: 'Hiring outcomes' })).not.toBeInTheDocument()
+    expect(screen.queryByText('16.67%')).not.toBeInTheDocument()
 
     expect(within(snapshot).getByRole('link', { name: /Open vacancies/ })).toHaveAttribute('href', '/admin-center/jobs?view=open')
     expect(within(snapshot).getByRole('link', { name: /Applications awaiting first review/ })).toHaveAttribute('href', '/admin-center/applications/inbox?status=pending&sort=oldest')
@@ -74,6 +79,50 @@ describe('staff dashboard home', () => {
     expect(within(snapshot).getByRole('link', { name: /Applications awaiting first review/ })).not.toHaveTextContent(/%|opens oldest first/)
     expect(screen.getByRole('link', { name: 'Create vacancy' })).toHaveAttribute('href', '/admin-center/jobs/create')
     expect(within(screen.getByRole('region', { name: 'Recent vacancies' })).getByRole('link', { name: /Operations analyst/ })).toHaveAttribute('href', '/admin-center/jobs/job-1')
+  })
+
+  it('expands the existing hiring breakdown and collapses it without losing keyboard focus', () => {
+    render(<AdminDashboardClient />)
+    const hires = screen.getByRole('button', { name: /Hired applications/ })
+    hires.focus()
+    fireEvent.click(hires)
+
+    expect(hires).toHaveAttribute('aria-expanded', 'true')
+    expect(hires).toHaveTextContent('Hide hiring outcomes')
+    const details = screen.getByRole('region', { name: 'Hiring outcomes' })
+    expect(details).toHaveTextContent('People hired')
+    expect(details).toHaveTextContent('Vacancies with hires')
+    expect(details).toHaveTextContent('Application hire rate')
+    expect(details).toHaveTextContent('16.67%')
+    expect(within(details).getByRole('link', { name: 'View hired applications →' })).toHaveAttribute('href', '/admin-center/applications/inbox?status=hired')
+
+    fireEvent.click(hires)
+    expect(hires).toHaveAttribute('aria-expanded', 'false')
+    expect(hires).toHaveFocus()
+    expect(screen.queryByRole('region', { name: 'Hiring outcomes' })).not.toBeInTheDocument()
+    expect(hires).toHaveTextContent('3')
+  })
+
+  it('shows zero hires honestly and keeps the empty explanation inside the disclosure', () => {
+    useAdminDashboard.mockReturnValue({ data: { ...reviewerData, hiring: { hires: 0, people: 0, vacancies: 0, applicationHireRate: null } }, isLoading: false, isError: false })
+    render(<AdminDashboardClient />)
+    const hires = screen.getByRole('button', { name: /Hired applications/ })
+    expect(hires).toHaveTextContent('0')
+    expect(screen.queryByText(/No hires recorded yet/)).not.toBeInTheDocument()
+    fireEvent.click(hires)
+    const details = screen.getByRole('region', { name: 'Hiring outcomes' })
+    expect(details).toHaveTextContent('No hires recorded yet')
+    expect(within(details).getByText('—')).toBeInTheDocument()
+  })
+
+  it('does not invent a zero or offer an empty disclosure when hiring data is unavailable', () => {
+    useAdminDashboard.mockReturnValue({ data: { ...reviewerData, hiring: undefined }, isLoading: false, isError: true })
+    render(<AdminDashboardClient />)
+    const hires = screen.getByRole('button', { name: /Hired applications/ })
+    expect(hires).toBeDisabled()
+    expect(hires).toHaveTextContent('—')
+    expect(hires).toHaveTextContent('Hiring data unavailable')
+    expect(screen.queryByRole('region', { name: 'Hiring outcomes' })).not.toBeInTheDocument()
   })
 
   it('does not invent a percentage when both activity periods have zero records', () => {
@@ -105,6 +154,8 @@ describe('staff dashboard home', () => {
     const snapshot = screen.getByRole('region', { name: 'Workspace snapshot' })
     expect(within(snapshot).getAllByRole('link')).toHaveLength(3)
     expect(within(snapshot).queryByText('Registered candidates')).not.toBeInTheDocument()
+    expect(within(snapshot).queryByRole('button', { name: /Hired applications/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Hiring outcomes' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Recruitment activity' })).not.toBeInTheDocument()
     expect(screen.queryByText('3 applicants')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Manage vacancies' })).toHaveAttribute('href', '/admin-center/jobs')

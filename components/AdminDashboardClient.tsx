@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import { useId, useState } from 'react'
 import type { IconType } from 'react-icons'
 import {
-  PiArrowRight, PiBriefcase, PiCheckCircle, PiClock, PiFileText,
-  PiPlus, PiUserCircle, PiUsersThree, PiWarningCircle,
+  PiArrowRight, PiBriefcase, PiCaretDown, PiCaretUp, PiCheckCircle, PiClock, PiFileText,
+  PiPlus, PiTrophy, PiUserCircle, PiUsersThree, PiWarningCircle,
 } from 'react-icons/pi'
 import AdminAccessNotice from '@/components/AdminAccessNotice'
 import HiringOutcomes from '@/components/applications/HiringOutcomes'
@@ -30,10 +31,10 @@ const applicationStage: Record<ApplicationStatus, { label: string; tone: string 
   rejected: { label: 'Rejected', tone: 'bg-red-500' },
 }
 
-const DashboardSkeleton = () => (
+const DashboardSkeleton = ({ metricCount }: { metricCount: number }) => (
   <div className="space-y-6" role="status" aria-label="Loading dashboard">
     <div className="h-28 animate-pulse rounded-xl bg-slate-100" />
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{Array.from({ length: 5 }, (_, index) => <div key={index} className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white" />)}</div>
+    <div className={`grid gap-3 sm:grid-cols-2 ${metricCount >= 6 ? 'xl:grid-cols-6' : 'xl:grid-cols-3'}`}>{Array.from({ length: metricCount }, (_, index) => <div key={index} className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white" />)}</div>
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,0.8fr)]"><div className="h-80 animate-pulse rounded-xl bg-slate-100" /><div className="h-80 animate-pulse rounded-xl bg-slate-100" /></div>
   </div>
 )
@@ -51,6 +52,12 @@ type DashboardMetric = {
   icon: IconType
   tone: string
   trend?: ActivityTrend
+  disclosure?: {
+    expanded: boolean
+    controls: string
+    toggle: () => void
+    disabled: boolean
+  }
 }
 
 const trendDescription = ({ current, previous, label }: ActivityTrend) => {
@@ -71,22 +78,27 @@ const Sparkline = ({ daily }: { daily: DailyCount[] }) => {
 
 const MetricCard = ({ metric }: { metric: DashboardMetric }) => {
   const Icon = metric.icon
-  return (
-    <Link href={metric.href} className="group flex min-h-36 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-slate-300 hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">
-      <div className="flex items-center gap-2">
+  const Arrow = metric.disclosure ? metric.disclosure.expanded ? PiCaretUp : PiCaretDown : PiArrowRight
+  const className = 'group flex min-h-36 w-full flex-col rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-slate-300 hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  const content = <>
+      <span className="flex items-center gap-2">
         <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${metric.tone}`}><Icon aria-hidden="true" className="size-5" /></span>
         <span className="min-w-0 text-sm font-medium text-slate-600 text-balance">{metric.label}</span>
-      </div>
+      </span>
       <strong className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-slate-950">{metric.value === undefined ? '—' : metric.value.toLocaleString()}</strong>
-      <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+      <span className="mt-auto flex items-end justify-between gap-2 pt-2">
         <span className="min-w-0 text-xs leading-4 text-slate-500 text-pretty">
           {metric.detail ? <span className="block">{metric.detail}</span> : null}
           {metric.trend ? <span className="block font-medium text-blue-800">{trendDescription(metric.trend)}</span> : null}
         </span>
-        {metric.trend ? <Sparkline daily={metric.trend.daily} /> : <PiArrowRight aria-hidden="true" className="size-4 shrink-0 text-slate-400 group-hover:text-blue-700" />}
-      </div>
-    </Link>
-  )
+        {metric.trend ? <Sparkline daily={metric.trend.daily} /> : <Arrow aria-hidden="true" className="size-4 shrink-0 text-slate-400 group-hover:text-blue-700" />}
+      </span>
+    </>
+  return metric.disclosure ? (
+    <button type="button" className={className} onClick={metric.disclosure.toggle}
+      aria-expanded={metric.disclosure.expanded} aria-controls={metric.disclosure.controls}
+      disabled={metric.disclosure.disabled}>{content}</button>
+  ) : <Link href={metric.href} className={className}>{content}</Link>
 }
 
 export default function AdminDashboardClient() {
@@ -96,13 +108,16 @@ export default function AdminDashboardClient() {
   const { timeZone } = usePlatformSettings()
   const canReviewApplications = hasStaffPermission(user.data?.role, 'applications:review')
   const applications = useApplicationsOverview(canReviewApplications)
+  const [hiringExpanded, setHiringExpanded] = useState(false)
+  const hiringDetailsId = useId()
 
-  if (user.isLoading || dashboard.isLoading || vacancies.isLoading) return <DashboardSkeleton />
+  if (user.isLoading || dashboard.isLoading || vacancies.isLoading) return <DashboardSkeleton metricCount={user.isLoading || canReviewApplications ? 6 : 3} />
 
   const firstName = user.data?.firstName || user.data?.name?.trim().split(/\s+/)[0]
   const vacancySummary = vacancies.data?.summary
   const applicationOverview = applications.data
   const insights = dashboard.data?.insights
+  const hiring = dashboard.data?.hiring
   const today = formatDateInTimeZone(new Date(), timeZone, {
     weekday: 'long',
     day: 'numeric',
@@ -150,6 +165,20 @@ export default function AdminDashboardClient() {
         icon: PiUserCircle,
         tone: 'bg-sky-50 text-sky-700',
         trend: insights ? { ...insights.registrations, label: 'new registrations' } : undefined,
+      },
+      {
+        label: 'Hired applications',
+        value: hiring?.hires,
+        href: '/admin-center/applications/inbox?status=hired',
+        detail: hiring ? hiringExpanded ? 'Hide hiring outcomes' : 'View hiring outcomes' : 'Hiring data unavailable',
+        icon: PiTrophy,
+        tone: 'bg-cyan-50 text-cyan-800',
+        disclosure: {
+          expanded: hiringExpanded,
+          controls: hiringDetailsId,
+          toggle: () => setHiringExpanded((expanded) => !expanded),
+          disabled: !hiring,
+        },
       },
     ] : [
       {
@@ -238,13 +267,14 @@ export default function AdminDashboardClient() {
 
       <section aria-labelledby="snapshot-heading">
         <h2 id="snapshot-heading" className="sr-only">Workspace snapshot</h2>
-        <div className={`grid gap-3 sm:grid-cols-2 ${metrics.length >= 5 ? 'xl:grid-cols-5' : 'xl:grid-cols-3'}`}>
+        <div className={`grid gap-3 sm:grid-cols-2 ${metrics.length >= 6 ? 'xl:grid-cols-6' : 'xl:grid-cols-3'}`}>
           {metrics.map((metric) => <MetricCard key={metric.label} metric={metric} />)}
         </div>
         {canReviewApplications && insights ? <p className="mt-3 text-xs text-slate-500 text-pretty">Applications and new registrations cover {calendarDate(insights.period.fromDate)} to {calendarDate(insights.period.throughDate)}, compared with the previous 30 full days in {insights.timeZone}. Other cards show current totals.</p> : null}
+        {canReviewApplications ? <div id={hiringDetailsId} hidden={!hiringExpanded}>
+          {hiringExpanded ? <HiringOutcomes snapshot={hiring} /> : null}
+        </div> : null}
       </section>
-
-      {canReviewApplications ? <HiringOutcomes snapshot={dashboard.data?.hiring} /> : null}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,0.8fr)]">
         <section aria-labelledby="recent-vacancies-heading" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
