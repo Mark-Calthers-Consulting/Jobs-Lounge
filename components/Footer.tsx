@@ -9,6 +9,7 @@ import { usePlatformSettings } from '@/components/PlatformSettingsProvider'
 
 const exploreLinks = [
     { href: '/vacancies', label: 'Browse vacancies' },
+    { href: '/employers', label: 'For employers' },
     { href: '/blog', label: 'Career insights' },
     { href: '/contact', label: 'Contact us' },
     { href: '/auth', label: 'Candidate sign in' },

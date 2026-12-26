@@ -151,6 +151,11 @@ Status: planned — architecture/product workstreams agreed; implementation not 
 
 Recorded: 17 December 2026 (Africa/Lagos).
 
+The public `/employers` landing page is implemented with an employer-specific
+header, hiring previews, access/pricing information and contact calls to action.
+It does not enable company signup, billing, permissions or independent workspaces;
+those remain part of the workstreams below.
+
 Evolve the current MCC-operated product into a platform with independent company workspaces. Keep the implemented product inventory in the [Jobs Lounge feature catalogue](../backend/docs/features.md); this section tracks the seven expansion workstreams, not shipped capabilities.
 
 Confirmed scope: external employers will **not** receive a candidate, team, newsletter or application-message email composer/sending interface. MCC's existing communication tools remain internal. Platform-owned signup/account transactional emails remain separate from employer permissions. Do not carry the existing per-person MCC email grants into external employer memberships.
