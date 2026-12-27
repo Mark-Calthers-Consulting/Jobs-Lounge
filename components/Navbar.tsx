@@ -12,6 +12,7 @@ const navigationItems = [
   { href: '/', label: 'Home' },
   { href: '/vacancies', label: 'Vacancies' },
   { href: '/blog', label: 'Career insights' },
+  { href: '/employers', label: 'For employers' },
   { href: '/contact', label: 'Contact' },
 ]
 
