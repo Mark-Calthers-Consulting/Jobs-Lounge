@@ -97,7 +97,7 @@ export type TeamFilters = {
     page?: number
     limit?: number
     search?: string
-    role?: 'admin' | 'recruiter' | 'super-admin' | ''
+    role?: 'admin' | 'recruiter' | 'organization-manager' | 'super-admin' | ''
     setupStatus?: 'active' | 'invited' | 'suspended' | ''
 }
 
@@ -138,7 +138,7 @@ export const updateStaffRole = async ({
     role,
 }: {
     userId: string
-    role: 'admin' | 'recruiter'
+    role: 'admin' | 'recruiter' | 'organization-manager'
 }): Promise<StaffMember> => {
     const res = await csrfFetch(apiPath(`/admin/team/${encodeURIComponent(userId)}/role`), {
         method: 'PATCH',

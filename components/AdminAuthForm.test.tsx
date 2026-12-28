@@ -57,4 +57,12 @@ describe('AdminAuthForm', () => {
             expect(replace).toHaveBeenCalledWith('/admin-center/applications')
         })
     })
+    it('lands an Organization Manager in Organizations instead of MCC recruitment', async () => {
+        mutateAsync.mockResolvedValue({ role: 'organization-manager' })
+        render(<AdminAuthForm nextPath="/admin-center/applications" />)
+        fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'orgmanager@example.test' } })
+        fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'safe-password' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+        await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin-center/organizations'))
+    })
 })

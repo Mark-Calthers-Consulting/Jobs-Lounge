@@ -16,6 +16,7 @@ import { useUpdateStaffProfile, useUser } from '@/hooks/useUsers'
 const inputClass = 'mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 focus:border-[#184aa2] focus:outline-none'
 
 const roleLabel = (role?: string) => {
+    if (role === 'organization-manager') return 'Organization Manager'
     if (role === 'super-admin') return 'Super administrator'
     if (role === 'recruiter') return 'Recruiter'
     return 'Administrator'

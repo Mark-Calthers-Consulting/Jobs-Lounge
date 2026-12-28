@@ -33,14 +33,17 @@ import type {
 } from '@/types/types'
 import Modal from '@/components/Modal'
 import CandidateEmailAccessSettings from '@/components/team-emails/CandidateEmailAccessSettings'
+import CompanyRegistrationSettings from '@/components/organizations/CompanyRegistrationSettings'
 
 const roleLabel = (role?: string) => {
+    if (role === 'organization-manager') return 'Organization Manager'
     if (role === 'super-admin') return 'Super administrator'
     if (role === 'recruiter') return 'Recruiter'
     return 'Administrator'
 }
 
 const permissionsFor = (role?: string) => {
+    if (role === 'organization-manager') return ['Review company access requests', 'Manage external company access', 'Add internal organization notes']
     if (role === 'super-admin') {
         return ['Manage vacancies', 'Review applications', 'View candidates', 'Manage blog posts', 'Archive vacancies', 'Manage the staff team', 'Manage organization settings']
     }
@@ -296,6 +299,7 @@ const OrganizationSettingsPanel = () => {
     return (
         <div className="space-y-6">
             <FeaturedLimitSettings />
+            <CompanyRegistrationSettings />
             <section className="overflow-hidden rounded-xl border border-gray-200 bg-white" aria-labelledby="candidate-access-heading">
                 <div className="border-b border-gray-100 p-5 sm:p-6">
                     <div className="flex items-start gap-3">
@@ -376,7 +380,7 @@ const OrganizationSettingsPanel = () => {
                     <div className="p-5 sm:px-6">
                         <div>
                             <h3 className="font-semibold text-gray-950">Session duration</h3>
-                            <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-600">Set how long each staff role stays signed in. New durations apply after the person signs in again.</p>
+                            <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-600">Set how long each staff role stays signed in. Organization Managers use the Administrator duration. New durations apply after the person signs in again.</p>
                         </div>
                         <div className="mt-4 grid gap-4 sm:grid-cols-3">
                             {([
@@ -417,7 +421,7 @@ const OrganizationSettingsPanel = () => {
                     <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                         <div>
                             <h3 className="font-semibold text-gray-950">Sign out the team</h3>
-                            <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-600">End every Administrator and Recruiter session. Candidate and Super-admin sessions are not affected.</p>
+                            <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-600">End every Administrator, Recruiter and Organization Manager session. Candidate, employer and Super-admin sessions are not affected.</p>
                         </div>
                         <button type="button" onClick={() => setConfirmTeamSignOut(true)} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-red-300 px-4 text-sm font-semibold text-red-700 hover:bg-red-50">
                             <FiLogOut aria-hidden="true" /> Sign out team

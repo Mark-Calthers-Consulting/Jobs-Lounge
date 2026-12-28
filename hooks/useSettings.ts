@@ -9,6 +9,7 @@ import {
 import type { PublicPlatformSettings } from '@/types/types'
 
 export const DEFAULT_PUBLIC_SETTINGS: PublicPlatformSettings = {
+    companyRegistrationEnabled: false,
     supportEmail: 'support@jobslounge.markcalthers.com',
     timeZone: 'Africa/Lagos',
     candidateRegistrationEnabled: true,
@@ -50,6 +51,7 @@ export const useUpdateOrganizationSettings = () => {
                     supportEmail: settings.supportEmail,
                     timeZone: settings.timeZone,
                     candidateRegistrationEnabled: settings.candidateRegistrationEnabled,
+                    companyRegistrationEnabled: settings.companyRegistrationEnabled,
                     academicQualificationEnforcementEnabled:
                         settings.academicQualificationEnforcementEnabled,
                 },

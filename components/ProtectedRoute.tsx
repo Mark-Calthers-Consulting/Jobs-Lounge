@@ -27,7 +27,7 @@ const ProtectedRoute = ({ area, children }: ProtectedRouteProps) => {
 
     if (!user) {
       const loginPage = loginPageForArea(area)
-      router.replace(`${loginPage}?next=${encodeURIComponent(pathname)}`)
+      router.replace(`${loginPage}?next=${encodeURIComponent(`${pathname}${window.location.search}`)}`)
       return
     }
 

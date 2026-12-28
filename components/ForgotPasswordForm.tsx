@@ -11,7 +11,7 @@ import {
     forgotPasswordSchema,
 } from '@/schemas/authSchema'
 
-const ForgotPasswordForm = () => {
+const ForgotPasswordForm = ({ area }: { area?: 'company' }) => {
     const [confirmation, setConfirmation] = useState<string | null>(null)
     const [serverError, setServerError] = useState<string | null>(null)
     const resetRequest = usePasswordResetRequest()
@@ -25,7 +25,7 @@ const ForgotPasswordForm = () => {
     const submit = form.handleSubmit(async (values) => {
         setServerError(null)
         try {
-            const message = await resetRequest.mutateAsync(values)
+            const message = await resetRequest.mutateAsync(area ? { ...values, area } : values)
             setConfirmation(message)
         } catch (error) {
             setServerError(error instanceof Error

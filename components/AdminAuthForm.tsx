@@ -6,6 +6,8 @@ import { useState } from "react"
 import { FiEye, FiEyeOff } from "react-icons/fi"
 import { LuArrowRight, LuCircleCheck } from "react-icons/lu"
 import { toast } from "sonner"
+import { landingPageForRole, roleCanAccessArea } from '@/utils/authRouting'
+import { hasStaffPermission, permissionForAdminPath } from '@/utils/staffPermissions'
 
 type formValues = {
     email: string,
@@ -51,16 +53,17 @@ const AdminAuthForm = ({
                 password: authData.password,
             })
 
-            if (!['admin', 'recruiter', 'super-admin'].includes(data.role)) {
+            if (!roleCanAccessArea(data.role, 'admin')) {
                 const message = 'This account does not have access to the team workspace.'
                 setServerError(message)
                 toast.error(message, { id: toastId })
-                router.replace('/dashboard')
+                router.replace(landingPageForRole(data.role))
                 return
             }
 
             toast.success('Signed in.', { id: toastId })
-            router.replace(nextPath || '/admin-center')
+            const managerNext = nextPath && hasStaffPermission(data.role, permissionForAdminPath(nextPath.split('?')[0].split('#')[0])) ? nextPath : undefined
+            router.replace(data.role === 'organization-manager' ? managerNext || landingPageForRole(data.role) : nextPath || '/admin-center')
 
         } catch (error) {
             const message = (error as Error).message || 'Unable to sign in.'

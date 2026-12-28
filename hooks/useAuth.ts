@@ -10,16 +10,13 @@ import {
     requestPasswordReset,
 } from "@/api/auth"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import type { User } from '@/types/types'
 
 export const useLogin = () => {
     const queryClient = useQueryClient()
     return useMutation({
         mutationFn: loginUser,
         onSuccess: () => {
-            queryClient.removeQueries({ queryKey: ['me'] })
-            queryClient.removeQueries({ queryKey: ['candidateOnboarding'] })
-            queryClient.removeQueries({ queryKey: ['recommendations'] })
+            queryClient.removeQueries()
         },
     })
 }
@@ -72,24 +69,18 @@ export const usePasswordChange = () => {
     })
 }
 
-export const useEmailVerificationRequest = () => useMutation({
-    mutationFn: requestEmailVerification,
+export const useEmailVerificationRequest = (area?: 'company') => useMutation({
+    mutationFn: () => requestEmailVerification(area ? { area } : undefined),
 })
 
 export const useEmailVerificationConfirmation = () => {
     const queryClient = useQueryClient()
     return useMutation({
         mutationFn: confirmEmailVerification,
-        onSuccess: (result) => {
-            queryClient.setQueryData<User | null>(['me'], (user) => (
-                user
-                    ? {
-                        ...user,
-                        emailVerified: true,
-                        emailVerifiedAt: result.emailVerifiedAt,
-                    }
-                    : user
-            ))
+        onSuccess: () => {
+            // The link may belong to a different identity than the current session.
+            void queryClient.invalidateQueries({ queryKey: ['me'] })
+            void queryClient.invalidateQueries({ queryKey: ['company'] })
             void queryClient.invalidateQueries({ queryKey: ['candidateOnboarding'] })
             void queryClient.invalidateQueries({ queryKey: ['recommendations'] })
         },

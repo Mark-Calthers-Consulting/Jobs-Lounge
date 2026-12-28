@@ -214,6 +214,7 @@ export type RegisterPayload = LoginPayload & {
 
 export type PasswordResetRequestPayload = {
   email: string
+  area?: 'company'
 }
 
 export type PasswordResetConfirmPayload = {
@@ -335,7 +336,7 @@ export type TeamAnnouncementPriority = 'Normal' | 'Important'
 export type TeamAnnouncementStatus = 'Draft' | 'Published' | 'Archived'
 
 export type TeamAnnouncement = {
-  kind?: 'announcement' | 'email-approval-request' | 'email-approval-decision'
+  kind?: 'announcement' | 'email-approval-request' | 'email-approval-decision' | 'organization-request'
   _id: string
   title: string
   message: string
@@ -895,7 +896,7 @@ export type StaffMember = {
   lastName?: string
   email: string
   telephone: string
-  role: Extract<UserRole, 'admin' | 'recruiter' | 'super-admin'>
+  role: Extract<UserRole, 'admin' | 'recruiter' | 'super-admin' | 'organization-manager'>
   setupStatus: 'active' | 'invited' | 'suspended'
   suspendedAt: string | null
   lastLoginAt: string | null
@@ -909,7 +910,7 @@ export type CreateStaffPayload = {
   lastName: string
   email: string
   telephone: string
-  role: Extract<UserRole, 'admin' | 'recruiter'>
+  role: Extract<UserRole, 'admin' | 'recruiter' | 'organization-manager'>
   setupMode: 'password' | 'invitation'
   password?: string
 }
@@ -1032,6 +1033,7 @@ export type CandidateEmailDispatchPayload = {
 }
 
 export type PublicPlatformSettings = {
+    companyRegistrationEnabled?: boolean
     supportEmail: string
     timeZone: string
     candidateRegistrationEnabled: boolean
@@ -1060,7 +1062,7 @@ export type OrganizationSettings = PublicPlatformSettings & {
 
 export type OrganizationSettingsUpdate = Partial<Pick<
   OrganizationSettings,
-  'supportEmail' | 'timeZone' | 'candidateRegistrationEnabled' | 'recruiterCandidateEmailsEnabled' | 'academicQualificationEnforcementEnabled' | 'staffSessionDurationHours' | 'jobFlagLimits'
+  'supportEmail' | 'timeZone' | 'candidateRegistrationEnabled' | 'companyRegistrationEnabled' | 'recruiterCandidateEmailsEnabled' | 'academicQualificationEnforcementEnabled' | 'staffSessionDurationHours' | 'jobFlagLimits'
 >> & {
   revision: number
 }

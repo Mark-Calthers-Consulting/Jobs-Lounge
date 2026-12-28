@@ -2,6 +2,8 @@ import type { UserRole } from '@/constants/enums'
 
 export type StaffPermission =
   | 'admin:access'
+  | 'recruitment:dashboard'
+  | 'organizations:manage'
   | 'jobs:manage'
   | 'jobs:archive'
   | 'jobs:feature'
@@ -14,9 +16,11 @@ export type StaffPermission =
   | 'announcements:manage'
 
 const permissionsByRole: Partial<Record<UserRole, readonly StaffPermission[]>> = {
-  admin: ['admin:access', 'jobs:manage'],
+  'organization-manager': ['admin:access', 'organizations:manage'],
+  admin: ['admin:access', 'recruitment:dashboard', 'jobs:manage'],
   recruiter: [
     'admin:access',
+    'recruitment:dashboard',
     'jobs:manage',
     'jobs:archive',
     'jobs:feature',
@@ -27,6 +31,8 @@ const permissionsByRole: Partial<Record<UserRole, readonly StaffPermission[]>> =
   ],
   'super-admin': [
     'admin:access',
+    'recruitment:dashboard',
+    'organizations:manage',
     'jobs:manage',
     'jobs:archive',
     'jobs:feature',
@@ -46,6 +52,9 @@ export const hasStaffPermission = (
 ) => Boolean(role && permissionsByRole[role]?.includes(permission))
 
 export const permissionForAdminPath = (pathname: string): StaffPermission => {
+  if (pathname === '/admin-center') return 'recruitment:dashboard'
+  if (pathname === '/admin-center/organizations' || pathname.startsWith('/admin-center/organizations/')) return 'organizations:manage'
+  if (pathname === '/admin-center/jobs' || pathname.startsWith('/admin-center/jobs/')) return 'jobs:manage'
   if (
     pathname === '/admin-center/announcements'
     || pathname.startsWith('/admin-center/announcements/')

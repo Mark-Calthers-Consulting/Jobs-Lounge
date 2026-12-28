@@ -10,6 +10,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 
 import RouteAccessState from './RouteAccessState'
+import { landingPageForRole } from '@/utils/authRouting'
 
 const AdminAccessGuard = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname()
@@ -18,7 +19,7 @@ const AdminAccessGuard = ({ children }: { children: React.ReactNode }) => {
   const featureSettings = useStaffFeatureSettings(user?.role === 'recruiter' || user?.role === 'admin', user?._id)
   const permission = permissionForAdminPath(pathname)
   const emailRoute = pathname === '/admin-center/emails' || pathname.startsWith('/admin-center/emails/')
-  const waitingForFeature = emailRoute && user?.role !== 'super-admin' && featureSettings.isPending
+  const waitingForFeature = emailRoute && ['admin', 'recruiter'].includes(user?.role || '') && featureSettings.isPending
   const allowed = Boolean(
     user
     && (emailRoute
@@ -28,7 +29,7 @@ const AdminAccessGuard = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (isPending || waitingForFeature || !user || allowed) return
-    router.replace('/admin-center?access=denied')
+    router.replace(`${landingPageForRole(user.role)}?access=denied`)
   }, [allowed, isPending, router, user, waitingForFeature])
 
   if (isPending || waitingForFeature || !allowed) return <RouteAccessState />

@@ -3,6 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { hasStaffPermission, permissionForAdminPath } from './staffPermissions'
 
 describe('staff permissions', () => {
+  it('gives Organization Managers only organization administration and common staff access', () => {
+    expect(hasStaffPermission('organization-manager', 'organizations:manage')).toBe(true)
+    expect(hasStaffPermission('super-admin', 'organizations:manage')).toBe(true)
+    for (const permission of ['jobs:manage', 'jobs:feature', 'applications:review', 'applications:analytics', 'candidates:view', 'blogs:manage', 'team:manage', 'team-emails:send', 'recruitment:dashboard'] as const) expect(hasStaffPermission('organization-manager', permission)).toBe(false)
+    expect(hasStaffPermission('admin', 'organizations:manage')).toBe(false)
+    expect(hasStaffPermission('recruiter', 'organizations:manage')).toBe(false)
+    expect(permissionForAdminPath('/admin-center/organizations')).toBe('organizations:manage')
+    expect(permissionForAdminPath('/admin-center')).toBe('recruitment:dashboard')
+    expect(permissionForAdminPath('/admin-center/jobs/create')).toBe('jobs:manage')
+  })
   it('grants base email-centre permission to recruiters and super administrators', () => {
     expect(hasStaffPermission('super-admin', 'team-emails:send')).toBe(true)
     expect(hasStaffPermission('recruiter', 'team-emails:send')).toBe(true)

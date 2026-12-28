@@ -9,6 +9,7 @@ import {
     useEmailVerificationRequest,
 } from '@/hooks/useAuth'
 import { useUser } from '@/hooks/useUsers'
+import { landingPageForRole } from '@/utils/authRouting'
 
 const TOKEN_STORAGE_KEY = 'jobslounge-email-verification-token'
 
@@ -35,13 +36,13 @@ const storedToken = () => {
     }
 }
 
-const VerifyEmailForm = () => {
+const VerifyEmailForm = ({ area }: { area?: 'company' | 'admin' }) => {
     const [state, setState] = useState<VerificationState>('checking')
     const [serverMessage, setServerMessage] = useState('')
     const started = useRef(false)
     const userQuery = useUser()
     const confirmation = useEmailVerificationConfirmation()
-    const resend = useEmailVerificationRequest()
+    const resend = useEmailVerificationRequest(area === 'company' ? 'company' : undefined)
 
     useEffect(() => {
         if (started.current) return
@@ -111,10 +112,10 @@ const VerifyEmailForm = () => {
                     Your email address has been confirmed successfully.
                 </p>
                 <Link
-                    href={userQuery.data ? '/dashboard' : '/auth'}
+                    href={area === 'company' ? userQuery.data ? '/company' : '/company/login' : userQuery.data ? landingPageForRole(userQuery.data.role) : area === 'admin' ? '/admin-center/login' : '/auth'}
                     className="mt-5 inline-flex rounded-md bg-[#003B6D] px-4 py-3 font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003B6D] focus-visible:ring-offset-2"
                 >
-                    {userQuery.data ? 'Go to dashboard' : 'Sign in'}
+                    {userQuery.data ? area === 'company' ? 'Continue to company access' : 'Go to dashboard' : 'Sign in'}
                 </Link>
             </div>
         )

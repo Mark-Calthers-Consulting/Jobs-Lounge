@@ -79,7 +79,7 @@ const storedToken = () => {
     }
 }
 
-const ResetPasswordForm = ({ area }: { area: 'candidate' | 'admin' }) => {
+const ResetPasswordForm = ({ area }: { area: 'candidate' | 'admin' | 'company' }) => {
     const [token, setToken] = useState('')
     const [ready, setReady] = useState(false)
     const [invalidLink, setInvalidLink] = useState(false)
@@ -129,7 +129,7 @@ const ResetPasswordForm = ({ area }: { area: 'candidate' | 'admin' }) => {
             toast.success('Password changed. Sign in with your new password.')
             router.replace(area === 'admin'
                 ? '/admin-center/login?passwordReset=success'
-                : '/auth?passwordReset=success')
+                : area === 'company' ? '/company/login?passwordReset=success' : '/auth?passwordReset=success')
         } catch (error) {
             if (error instanceof ApiError && error.code === 'PASSWORD_RESET_LINK_INVALID') {
                 sessionStorage.removeItem(TOKEN_STORAGE_KEY)

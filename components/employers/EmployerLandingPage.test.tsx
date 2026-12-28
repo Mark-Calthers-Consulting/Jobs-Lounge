@@ -29,15 +29,15 @@ describe('employer landing page', () => {
     expect(screen.getByRole('link', { name: 'Jobs Lounge home' })).toHaveAttribute('href', '/')
   })
 
-  it('keeps employer enquiries separate from staff login and does not pretend company signup is open', () => {
+  it('offers reviewed company access without implying that recruitment tools are already available', () => {
     const { container } = render(<EmployerLandingPage />)
 
-    screen.getAllByRole('link', { name: /Post (your first|a) job/ }).forEach((link) => {
-      expect(link).toHaveAttribute('href', '/contact')
+    screen.getAllByRole('link', { name: /Request company access/ }).forEach((link) => {
+      expect(link).toHaveAttribute('href', '/company/register')
     })
-    expect(screen.getByRole('link', { name: 'Team log in' })).toHaveAttribute('href', '/admin-center/login')
-    expect(screen.getByText(/Company workspaces are coming/)).toBeInTheDocument()
-    expect(screen.getByText(/Employer plans and pricing have not been published yet/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Company sign in' })).toHaveAttribute('href', '/company/login')
+    expect(screen.getByText(/subject to MCC review/)).toBeInTheDocument()
+    expect(screen.getByText(/Approved company pilot access is free/)).toBeInTheDocument()
     expect(container.querySelector('form')).not.toBeInTheDocument()
     expect(container.querySelector('a[href="/admin-center/jobs/create"]')).not.toBeInTheDocument()
     expect(container.querySelector('a[href="/auth"]')).not.toBeInTheDocument()

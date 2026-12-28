@@ -38,7 +38,7 @@ const Navbar = (): React.JSX.Element => {
   const isActive = (href: string) => (
     href === '/' ? pathname === href : pathname.startsWith(href)
   )
-  const accountHref = user?.role === 'user' ? '/dashboard' : '/admin-center'
+  const accountHref = user?.role === 'user' ? '/dashboard' : user?.role === 'employer' ? '/company' : user?.role === 'organization-manager' ? '/admin-center/organizations' : '/admin-center'
   const accountLabel = user ? 'Dashboard' : 'Sign in'
 
   return (

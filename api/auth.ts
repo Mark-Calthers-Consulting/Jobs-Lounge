@@ -104,9 +104,10 @@ export const changePassword = async (data: PasswordChangePayload): Promise<strin
     return result.message || 'Password changed. Your other sessions have been signed out.'
 }
 
-export const requestEmailVerification = async (): Promise<string> => {
+export const requestEmailVerification = async (data?: { area: 'company' }): Promise<string> => {
     const res = await csrfFetch(apiPath('/auth/email-verification/request'), {
         method: 'POST',
+        ...(data ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : {}),
     })
     const result = await readApiResponse<ApiSuccess<null>>(
         res,

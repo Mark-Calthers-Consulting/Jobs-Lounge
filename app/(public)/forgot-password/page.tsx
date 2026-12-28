@@ -7,12 +7,12 @@ const ForgotPasswordPage = async ({
     searchParams: Promise<{ area?: string | string[] }>
 }) => {
     const requestedArea = (await searchParams).area
-    const area = requestedArea === 'admin' ? 'admin' : 'candidate'
-    const loginHref = area === 'admin' ? '/admin-center/login' : '/auth'
+    const area = requestedArea === 'admin' ? 'admin' : requestedArea === 'company' ? 'company' : 'candidate'
+    const loginHref = area === 'admin' ? '/admin-center/login' : area === 'company' ? '/company/login' : '/auth'
 
     return (
         <AuthRecoveryShell loginHref={loginHref}>
-            <ForgotPasswordForm />
+            <ForgotPasswordForm area={area === 'company' ? 'company' : undefined} />
         </AuthRecoveryShell>
     )
 }

@@ -20,6 +20,7 @@ import { usePlatformSettings } from './PlatformSettingsProvider'
 import { formatDateInTimeZone } from '@/utils/dateTime'
 
 const roleLabel = (role: StaffMember['role']) => {
+    if (role === 'organization-manager') return 'Organization Manager'
     if (role === 'super-admin') return 'Super administrator'
     if (role === 'recruiter') return 'Recruiter'
     return 'Administrator'
@@ -90,7 +91,7 @@ const TeamPageTable = () => {
     const [formError, setFormError] = useState<string | null>(null)
     const [pendingRole, setPendingRole] = useState<{
         member: StaffMember
-        role: 'admin' | 'recruiter'
+        role: 'admin' | 'recruiter' | 'organization-manager'
     } | null>(null)
     const [pendingCancellation, setPendingCancellation] = useState<StaffMember | null>(null)
     const [pendingSuspension, setPendingSuspension] = useState<{
@@ -243,6 +244,7 @@ const TeamPageTable = () => {
                         <option value="">All roles</option>
                         <option value="admin">Administrators</option>
                         <option value="recruiter">Recruiters</option>
+                        <option value="organization-manager">Organization Managers</option>
                         <option value="super-admin">Super administrators</option>
                     </select>
                     <label className="sr-only" htmlFor="team-status-filter">Filter by setup status</label>
@@ -298,9 +300,10 @@ const TeamPageTable = () => {
                         </label>
                         <label className="text-sm font-medium text-gray-800">
                             Role
-                            <select value={form.role} onChange={(event) => updateForm('role', event.target.value as 'admin' | 'recruiter')} className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2.5">
+                            <select value={form.role} onChange={(event) => updateForm('role', event.target.value as CreateStaffPayload['role'])} className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2.5">
                                 <option value="admin">Administrator</option>
                                 <option value="recruiter">Recruiter</option>
+                                <option value="organization-manager">Organization Manager</option>
                             </select>
                         </label>
 
@@ -454,13 +457,14 @@ const TeamPageTable = () => {
                                                         setPendingSuspension(null)
                                                         setPendingRole({
                                                             member,
-                                                            role: event.target.value as 'admin' | 'recruiter',
+                                                            role: event.target.value as CreateStaffPayload['role'],
                                                         })
                                                     }}
                                                     className="rounded-md border border-gray-300 px-3 py-2"
                                                 >
                                                     <option value="admin">Administrator</option>
                                                     <option value="recruiter">Recruiter</option>
+                                                    <option value="organization-manager">Organization Manager</option>
                                                 </select>
                                             ) : roleLabel(member.role)}
                                         </td>

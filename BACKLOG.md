@@ -147,23 +147,45 @@ Status: deferred
 
 ## Multi-company platform expansion
 
-Status: planned — architecture/product workstreams agreed; implementation not started
+Status: company account/approval foundation implemented in source; recruitment tenancy, invitations and commercial workspaces remain planned
 
 Recorded: 17 December 2026 (Africa/Lagos).
 
-The public `/employers` landing page is implemented with an employer-specific
-header, hiring previews, access/pricing information and contact calls to action.
-It does not enable company signup, billing, permissions or independent workspaces;
-those remain part of the workstreams below.
+The `/employers` landing page now links to company registration and sign-in.
+The free pilot foundation provides verified employer-only accounts or reused candidate identities,
+immutable company access requests, manual MCC approval, organization/owner records,
+a read-only company home, and MCC Organization Manager administration.
+Public registration defaults off until backend/worker deployment, index reconciliation,
+explicit-owner MCC bootstrap and rollout smoke tests are complete. See the
+[organization rollout guide](../backend/docs/organizations.md).
+
+Implemented foundation checklist (28 December 2026):
+
+- [x] Company login, account creation, verification/recovery context and preserved candidate access.
+- [x] Separate employer identities excluded from candidate metrics, directories, onboarding, applications and mail audiences.
+- [x] Required CAC details, representative confirmation, normalized uniqueness, request withdrawal, rejected revisions and retained history.
+- [x] Organization/owner membership records and multi-company selection, without recruitment ownership migration.
+- [x] Super-admin-provisioned Organization Manager role, Organizations requests/companies directories, private notes and reasoned access decisions.
+- [x] Revision/idempotency checks, transactional approval, shared-account deletion guards, private audits, persistent rate limits and deduplicated transactional notifications.
+- [x] Disabled-by-default enrollment switch and dry-run-first protected MCC bootstrap tooling.
+- [ ] Production rollout: deploy backend and restart every worker, reconcile indexes, select the existing Super-admin owner and dry-run/apply MCC bootstrap, deploy frontend, assign managers, smoke-test and enable requests.
+- [ ] Organization-scoped company recruitment tools, employee invitations, migration of legacy MCC ownership, commercial entitlements and cross-company recruitment viewing.
 
 Evolve the current MCC-operated product into a platform with independent company workspaces. Keep the implemented product inventory in the [Jobs Lounge feature catalogue](../backend/docs/features.md); this section tracks the seven expansion workstreams, not shipped capabilities.
 
 Confirmed scope: external employers will **not** receive a candidate, team, newsletter or application-message email composer/sending interface. MCC's existing communication tools remain internal. Platform-owned signup/account transactional emails remain separate from employer permissions. Do not carry the existing per-person MCC email grants into external employer memberships.
 
+Confirmed platform oversight direction (28 December 2026):
+
+- Authorized MCC platform staff must be able to see all organizations and their business/recruitment records. This is explicit platform access, not permission for every MCC staff member or any external company owner.
+- **Organization Manager** is implemented as a separate MCC staff role for company access administration, alongside the Super-admin. It is separate from company membership roles and does not inherit MCC recruiter or email permissions.
+- Platform oversight is distinct from conducting recruitment on a company's behalf. Do not infer permission to change application stages, add recruitment notes or make hiring decisions from cross-company visibility; delegated recruitment remains undecided.
+- Company access administration is implemented. Document access, recruitment viewing, exports and billing support still require explicitly scoped future interfaces; this foundation grants none of them. Visibility never includes plaintext passwords, authentication secrets or payment credentials.
+
 ### 1. Separate platform administration from company workspaces
 
 - [ ] Define three access areas: Jobs Lounge platform administration, company recruitment workspaces, and the shared candidate dashboard.
-- [ ] Introduce organization records with identity, branding, status and settings; make MCC the first workspace.
+- [x] Introduce organization identity/status and owner records, plus protected MCC bootstrap tooling. Per-company branding/settings and recruitment ownership migration remain open.
 - [ ] Separate the workspace managing a vacancy from the advertised hiring company/client. Do not use `company.name` or uploader identity as the tenant boundary.
 - [ ] Classify existing records as platform-owned, organization-owned or candidate-owned before adding ownership fields. Cover vacancies, applications, review notes/activity, documents, exports/approvals, notifications, settings, audit records and queued work.
 - [ ] Design an explicit dry-run-first MCC ownership migration with backups, reconciliation, rollback/recovery and a compatible backend-first rollout. Do not assign unknown ownership silently at request time.
@@ -175,11 +197,12 @@ Acceptance: MCC can operate through the new organization foundation, public list
 
 - [ ] Add memberships with organization, user, role/capabilities, invitation/access state and revision metadata. Permit one person to belong to multiple workspaces with different permissions.
 - [ ] Define the initial company role/capability matrix, including ownership, job management, application review, CV access, exports, team management and billing; avoid automatically copying all current global Recruiter/Super-admin powers.
+- [x] Implement the Organization Manager platform role with company-request/profile visibility and explicit access-administration capabilities under Super-admin assignment. Cross-company recruitment viewing is not released.
 - [ ] Establish server-verified workspace context from an active membership. Treat request-provided organization IDs as selectors, not authority, and reject missing/invalid context on private company paths.
 - [ ] Scope reads, writes, searches, counts, filter options, joins, bulk actions, exports, files, notifications, cache/query keys and background jobs to their authorized organization.
 - [ ] Recheck time-sensitive access for delayed jobs, membership removal and company suspension; cancellation/regranting must not revive unauthorized work.
 - [ ] Provide safe workspace switching, invitations, role changes, access revocation and ownership transfer with protection against leaving a company without an owner.
-- [ ] Make platform support/cross-company access explicit, least-privileged and audited rather than an accidental company-admin bypass.
+- [ ] Make platform support/cross-company access explicit, least-privileged and audited rather than an accidental company-admin bypass. Identify the organization being viewed, audit sensitive reads/downloads/exports and administrative changes, and do not add implicit company-user impersonation.
 - [ ] Add negative cross-company tests for guessed IDs, forged workspace selectors, reused connections/caches and every sensitive read/write path.
 
 Acceptance: company ownership, active membership and the required capability are enforced on the server; a company owner is never a Jobs Lounge platform Super-admin.
@@ -255,6 +278,6 @@ Acceptance: platform operators can verify and stop an abusive employer without e
 - Foundation first: ownership classification, organizations/memberships, MCC migration, centralized authorization and isolation tests (workstreams 1–3, with supporting work from 6).
 - Private pilot next: reuse the dashboard and controlled employer onboarding (4 and 7).
 - Paid launch after operational readiness: subscriptions/entitlements plus demonstrated support, delivery and recovery (5–7).
-- Decide whether MCC may also manage another organization's recruitment on its behalf; this affects delegated agency/client access and must not be inferred from the hiring-company display field.
+- Start with the confirmed platform oversight model: Super-admin plus a dedicated MCC Organization Manager role. Acting as a recruiter inside another organization's workspace is a separate, undecided capability and must not be inferred from oversight access or the hiring-company display field.
 - Keep applicant-only employer discovery as the proposed initial boundary; revisit a cross-company talent pool only through the separately consented product workstream.
 - Custom pipelines, interviews, evaluation forms, integrations and other premium workflow additions remain later product decisions, not prerequisites automatically added to this expansion.

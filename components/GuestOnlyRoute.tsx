@@ -9,6 +9,7 @@ import {
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import RouteAccessState from './RouteAccessState'
+import { hasStaffPermission, permissionForAdminPath } from '@/utils/staffPermissions'
 
 type GuestOnlyRouteProps = {
   area: ProtectedArea
@@ -22,7 +23,8 @@ const GuestOnlyRoute = ({ area, children, nextPath }: GuestOnlyRouteProps) => {
 
   useEffect(() => {
     if (!isPending && !isError && user) {
-      const destination = nextPath && roleCanAccessArea(user.role, area)
+      const permittedNext = user.role !== 'organization-manager' || Boolean(nextPath && hasStaffPermission(user.role, permissionForAdminPath(nextPath.split('?')[0].split('#')[0])))
+      const destination = nextPath && roleCanAccessArea(user.role, area) && permittedNext
         ? nextPath
         : landingPageForRole(user.role)
       router.replace(destination)

@@ -21,7 +21,7 @@ import {
     LuMail,
     LuMegaphone,
 } from "react-icons/lu"
-import { PiChartLineUp, PiSuitcase, PiUsersThree } from "react-icons/pi"
+import { PiBuildings, PiChartLineUp, PiSuitcase, PiUsersThree } from "react-icons/pi"
 
 const AdminSidebar = () => {
     const pathname = usePathname()
@@ -48,7 +48,11 @@ const AdminSidebar = () => {
             name: "Dashboard",
             href: "/admin-center",
             icon: <LuLayoutDashboard size={20} />,
-            permission: 'admin:access',
+            permission: 'recruitment:dashboard',
+        },
+        {
+            name: 'Organizations', href: '/admin-center/organizations',
+            icon: <PiBuildings size={20} />, permission: 'organizations:manage',
         },
         {
             name: "Analytics",

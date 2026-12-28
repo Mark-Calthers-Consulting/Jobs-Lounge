@@ -43,9 +43,9 @@ export default function EmployerNavigation() {
         </nav>
 
         <div className={styles.headerActions}>
-          <Link href="/admin-center/login" className={styles.login}>Team log in</Link>
-          <Link href="/contact" className={`${styles.button} ${styles.headerCta}`}>
-            Post a job <span className={styles.buttonIcon}><PiArrowUpRightBold aria-hidden="true" /></span>
+          <Link href="/company/login" className={styles.login}>Company sign in</Link>
+          <Link href="/company/register" className={`${styles.button} ${styles.headerCta}`}>
+            Request company access <span className={styles.buttonIcon}><PiArrowUpRightBold aria-hidden="true" /></span>
           </Link>
         </div>
 
@@ -75,7 +75,8 @@ export default function EmployerNavigation() {
             {label}
           </Link>
         ))}
-        <Link href="/contact" onClick={() => setOpen(false)}>Post your first job</Link>
+        <Link href="/company/register" onClick={() => setOpen(false)}>Request company access</Link>
+        <Link href="/company/login" onClick={() => setOpen(false)}>Company sign in</Link>
         <Link href="/admin-center/login" onClick={() => setOpen(false)}>MCC team log in</Link>
         <Link href="/vacancies" onClick={() => setOpen(false)}>Looking for a job? Browse vacancies</Link>
       </nav>

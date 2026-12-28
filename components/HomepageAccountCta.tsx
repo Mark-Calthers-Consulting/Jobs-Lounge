@@ -23,7 +23,7 @@ export default function HomepageAccountCta() {
   }
 
   if (user.role !== 'user') {
-    return <Link href="/admin-center" className={ctaClassName}>Go to dashboard</Link>
+    return <Link href={user.role === 'employer' ? '/company' : user.role === 'organization-manager' ? '/admin-center/organizations' : '/admin-center'} className={ctaClassName}>Go to dashboard</Link>
   }
 
   const profileIsComplete = user.profileCompletion?.complete

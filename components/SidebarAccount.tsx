@@ -27,6 +27,8 @@ const initialsFor = (name: string) => {
 }
 
 const roleLabelFor = (role: User['role']) => {
+    if (role === 'organization-manager') return 'Organization Manager'
+    if (role === 'employer') return 'Employer'
     if (role === 'super-admin') return 'Super administrator'
     if (role === 'recruiter') return 'Recruiter'
     if (role === 'admin') return 'Administrator'

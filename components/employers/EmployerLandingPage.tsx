@@ -30,15 +30,15 @@ const benefits = [
 export const employerFaqs = [
   {
     question: 'Can my company create an account today?',
-    answer: 'Independent company workspaces are being prepared. For now, contact the Jobs Lounge team to discuss your vacancies and how we can support your hiring. The team login is for existing MCC staff.',
+    answer: 'When pilot registration is open, select Request company access. Create an account or sign in with your existing candidate account, verify your email, then submit your company details for MCC review. You will need your CAC number and authorization to represent the company.',
   },
   {
     question: 'How do I post my first job?',
-    answer: 'Select Post your first job to contact our team. Share the role, location and the people you are looking for, and we will explain the available posting options.',
+    answer: 'Company job posting is not available in the pilot workspace yet. Contact MCC to discuss current recruitment support. Requesting company access does not publish a vacancy.',
   },
   {
     question: 'What will the employer workspace include?',
-    answer: 'The preview shows the planned employer experience: creating vacancies, receiving applications, reviewing applicants and managing a shortlist. Independent company accounts are not available yet.',
+    answer: 'Approved pilot companies can sign in to a read-only company overview and see their access status. The previews illustrate future tools for vacancies, applications and shortlisting; those tools and employee invitations are not available yet.',
   },
   {
     question: 'Will other employers be able to see my applicants?',
@@ -46,7 +46,7 @@ export const employerFaqs = [
   },
   {
     question: 'How much does it cost?',
-    answer: 'Employer plans and pricing have not been published yet. Tell us about your recruitment needs and we will discuss available services and costs before you make a commitment.',
+    answer: 'Approved company pilot access is free, has no automatic expiry and requires no payment details. MCC can suspend access manually. Paid plans and subscriptions are not part of this pilot.',
   },
   {
     question: 'Can you help with the recruitment itself?',
@@ -147,10 +147,10 @@ export default function EmployerLandingPage() {
               <div className={styles.heroCopy}>
                 <p className={styles.heroEyebrow}><span />Jobs Lounge for employers</p>
                 <h1 id="employer-hero-heading"><span>Great hires.</span><span>Stronger{' '}<span className={styles.heroLastWord}>teams.</span></span></h1>
-                <p className={styles.heroDescription}>Connect with talent across Nigeria, publish your vacancies and manage your hiring in one connected workspace.</p>
+                <p className={styles.heroDescription}>A connected hiring workspace is taking shape. Request free pilot access for your company while we prepare the recruitment tools.</p>
                 <div className={styles.heroActions}>
-                  <Link href="/contact" className={`${styles.button} ${styles.lightButton}`}>
-                    Post your first job <span className={styles.buttonIcon}><PiArrowUpRightBold aria-hidden="true" /></span>
+                  <Link href="/company/register" className={`${styles.button} ${styles.lightButton}`}>
+                    Request company access <span className={styles.buttonIcon}><PiArrowUpRightBold aria-hidden="true" /></span>
                   </Link>
                   <a href="#how-it-works" className={styles.howLink}>See how it works <PiArrowDownBold aria-hidden="true" /></a>
                 </div>
@@ -226,13 +226,13 @@ export default function EmployerLandingPage() {
               <div>
                 <p className={styles.eyebrow}>Employer access &amp; pricing</p>
                 <h2 id="employer-access-heading">Let&apos;s find the right<br />setup for your hiring.</h2>
-                <p>Company workspaces are coming. Tell us about the roles you want to fill, and we&apos;ll discuss available services, access and pricing before you commit.</p>
-                <Link href="/contact" className={styles.button}>Post your first job <span className={styles.buttonIcon}><PiArrowUpRightBold aria-hidden="true" /></span></Link>
+                <p>Request free pilot access, subject to MCC review. Approved companies receive a read-only overview while recruitment tools are being prepared.</p>
+                <Link href="/company/register" className={styles.button}>Request company access <span className={styles.buttonIcon}><PiArrowUpRightBold aria-hidden="true" /></span></Link>
               </div>
               <div className={styles.accessAside}>
-                <span className={styles.accessBadge}>Talk to our team</span>
+                <span className={styles.accessBadge}>Free pilot access</span>
                 <h3>Start with what<br />your business needs.</h3>
-                <p>No company signup or payment is required to make an enquiry.</p>
+                <p>No payment details or automatic expiry. Already registered? Use Company sign in. MCC staff continue through the separate MCC team sign in.</p>
                 <Link href="/vacancies">Looking for a job instead? <PiArrowRight aria-hidden="true" /></Link>
               </div>
             </div>

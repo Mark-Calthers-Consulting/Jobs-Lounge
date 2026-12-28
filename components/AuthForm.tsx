@@ -113,7 +113,7 @@ const AuthForm = ({
         try {
             const user = await loginMutation.mutateAsync(values)
             toast.success('Signed in.', { id: toastId })
-            router.replace(user.role === 'user' ? (nextPath || '/dashboard') : '/admin-center')
+            router.replace(user.role === 'user' ? (nextPath || '/dashboard') : user.role === 'employer' ? '/company' : user.role === 'organization-manager' ? '/admin-center/organizations' : '/admin-center')
         } catch (error) {
             const message = (error as Error).message || 'Unable to sign in.'
             setServerError(message)
