@@ -49,7 +49,7 @@ describe('employer landing page', () => {
 
     expect(hero).toHaveAttribute('alt', '')
     expect(screen.getByText('Illustrative hiring previews')).toBeInTheDocument()
-    expect(screen.getByText(/Sample names and vacancies are illustrative/)).toBeInTheDocument()
+    expect(screen.queryByText(/Sample names and vacancies are illustrative/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Publish vacancy' })).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Job title' })).not.toBeInTheDocument()
     expect(screen.getByText('Amara Okafor').closest('[aria-hidden="true"]')).toBeInTheDocument()

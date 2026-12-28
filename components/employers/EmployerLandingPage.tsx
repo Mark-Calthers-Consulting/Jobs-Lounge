@@ -145,7 +145,6 @@ export default function EmployerLandingPage() {
           <div className={styles.shell}>
             <section className={styles.hero} aria-labelledby="employer-hero-heading">
               <div className={styles.heroCopy}>
-                <p className={styles.heroEyebrow}><span />Jobs Lounge for employers</p>
                 <h1 id="employer-hero-heading"><span>Great hires.</span><span>Stronger{' '}<span className={styles.heroLastWord}>teams.</span></span></h1>
                 <p className={styles.heroDescription}>A connected hiring workspace is taking shape. Request free pilot access for your company while we prepare the recruitment tools.</p>
                 <div className={styles.heroActions}>
@@ -170,7 +169,6 @@ export default function EmployerLandingPage() {
 
           <section id="how-it-works" className={`${styles.contentShell} ${styles.experience}`} aria-labelledby="employer-experience-heading">
             <div className={styles.sectionIntroduction}>
-              <p className={styles.eyebrow}>The hiring experience</p>
               <h2 id="employer-experience-heading">One platform. <span>Every stage of hiring.</span></h2>
               <p>Spend more time getting to know great candidates, with a simpler way to recruit.</p>
             </div>
@@ -205,7 +203,6 @@ export default function EmployerLandingPage() {
                 <div aria-hidden="true" className={styles.reviewRings} />
               </article>
             </div>
-            <p className={styles.previewNote}>A preview of the employer experience. Sample names and vacancies are illustrative.</p>
           </section>
 
           <section className={`${styles.contentShell} ${styles.employerDetails}`} aria-labelledby="employer-details-heading">
