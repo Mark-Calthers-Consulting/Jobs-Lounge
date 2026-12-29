@@ -43,12 +43,12 @@ describe('employer landing page', () => {
     expect(container.querySelector('a[href="/auth"]')).not.toBeInTheDocument()
   })
 
-  it('uses decorative artwork and non-interactive, explicitly illustrative hiring previews', () => {
+  it('uses decorative artwork and non-interactive hiring previews without captions', () => {
     const { container } = render(<EmployerLandingPage />)
     const hero = container.querySelector('img[src="/employers/hero-team.webp"]')
 
     expect(hero).toHaveAttribute('alt', '')
-    expect(screen.getByText('Illustrative hiring previews')).toBeInTheDocument()
+    expect(screen.queryByText('Illustrative hiring previews')).not.toBeInTheDocument()
     expect(screen.queryByText(/Sample names and vacancies are illustrative/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Publish vacancy' })).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Job title' })).not.toBeInTheDocument()

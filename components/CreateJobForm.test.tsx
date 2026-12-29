@@ -33,6 +33,16 @@ const openForm = () => {
 }
 
 describe('multi-location vacancy form', () => {
+    it('company capabilities lock the company identity and omit MCC-only controls', () => {
+        render(<CreateJobForm companyWorkspace={{ company: { name: 'Approved Company', website: 'https://example.test' }, returnPath: '/company/org/jobs', save: vi.fn() }} />)
+        expect(screen.getByLabelText(/Company Name/)).toHaveValue('Approved Company')
+        expect(screen.getByLabelText(/Company Name/)).toHaveAttribute('readonly')
+        expect(screen.queryByLabelText('External apply link')).not.toBeInTheDocument()
+        expect(screen.queryByText('Publishing', { selector: 'legend' })).not.toBeInTheDocument()
+        expect(screen.queryByText('Dev mode')).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Continue to form' })).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Save draft' })).toBeInTheDocument()
+    })
     beforeEach(() => {
         vi.clearAllMocks()
     })

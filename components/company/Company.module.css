@@ -74,6 +74,16 @@
   gap: 16px;
   margin-top: 24px;
 }
+.input {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  padding: 8px 12px;
+  font: inherit;
+}
+.input:focus-visible { outline: 2px solid #184aa2; outline-offset: 2px; }
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

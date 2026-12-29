@@ -5,6 +5,7 @@ import { useUpdateAdminJob } from '@/hooks/useAdmin'
 import { useUser } from '@/hooks/useUsers'
 import { ACADEMIC_QUALIFICATIONS, JOB_ENUMS } from '@/constants/enums';
 import { jobBatchFormSchema, jobFormSchema } from '@/schemas/jobSchema';
+import type { JobFormType } from '@/schemas/jobSchema'
 import type { Job } from '@/types/types'
 import Modal from '@/components/Modal';
 import JobUploadGuideModal from '@/components/JobUploadGuideModal'
@@ -127,21 +128,26 @@ const formatImportIssue = (path: PropertyKey[], message: string) => {
     return `${field}: ${message}`
 }
 
+export type CompanyJobFormOptions = {
+    company: Job['company']
+    returnPath: string
+    save: (data: JobFormType, locations: string[]) => Promise<void>
+}
+type CreateJobFormProps = { initialJob?: Job; companyWorkspace?: CompanyJobFormOptions }
 const CreateJobFormContent = ({
     initialJob,
-}: {
-    initialJob?: Job
-}) => {
+    companyWorkspace,
+}: CreateJobFormProps) => {
     const router = useRouter()
     const platformSettings = usePlatformSettings()
     const { data: currentUser } = useUser()
-    const isSuperAdmin = currentUser?.role === 'super-admin'
+    const isSuperAdmin = !companyWorkspace && currentUser?.role === 'super-admin'
     const initialLocation = locationToFormValue(initialJob?.location)
     const [formData, setFormData] = useState<JobFormData>({
         jobTitle: initialJob?.title ?? '',
         jobDescription: initialJob?.description ?? '',
-        companyName: initialJob?.company.name ?? '',
-        companyWebsite: initialJob?.company.website ?? '',
+        companyName: companyWorkspace?.company.name ?? initialJob?.company.name ?? '',
+        companyWebsite: companyWorkspace?.company.website ?? initialJob?.company.website ?? '',
         category: initialJob?.category ?? '',
         jobLocationOption: initialLocation.option,
         customJobLocation: initialLocation.custom,
@@ -169,7 +175,7 @@ const CreateJobFormContent = ({
     const [isJsonPanelExpanded, setIsJsonPanelExpanded] = useState(true)
     const [jobJson, setJobJson] = useState('')
     const [importFeedback, setImportFeedback] = useState<ImportFeedback | null>(null)
-    const [isUploadGuideOpen, setIsUploadGuideOpen] = useState(!initialJob)
+    const [isUploadGuideOpen, setIsUploadGuideOpen] = useState(!initialJob && !companyWorkspace)
     const [additionalLocations, setAdditionalLocations] = useState<AdditionalJobLocation[]>([])
     const [locationError, setLocationError] = useState('')
     const [submissionError, setSubmissionError] = useState('')
@@ -187,7 +193,8 @@ const CreateJobFormContent = ({
     const createJobMutation = useCreatejob()
     const createJobBatchMutation = useCreateJobBatch()
     const updateJobMutation = useUpdateAdminJob()
-    const isSaving = initialJob
+    const [companySaving, setCompanySaving] = useState(false)
+    const isSaving = companyWorkspace ? companySaving : initialJob
         ? updateJobMutation.isPending
         : createJobMutation.isPending || createJobBatchMutation.isPending
 
@@ -510,7 +517,11 @@ const CreateJobFormContent = ({
                 return;
             }
 
-            if (initialJob) {
+            if (companyWorkspace) {
+                setCompanySaving(true)
+                await companyWorkspace.save(validation.data, locationResult.locations)
+                toast.success(initialJob ? 'Draft updated' : 'Draft saved')
+            } else if (initialJob) {
                 await updateJobMutation.mutateAsync({ jobId: initialJob._id, data: validation.data })
                 toast.success('Job updated successfully')
             } else if (locationResult.locations.length > 1) {
@@ -533,7 +544,7 @@ const CreateJobFormContent = ({
                 await createJobMutation.mutateAsync(validation.data)
                 toast.success(validation.data.status === 'Draft' ? 'Draft saved successfully' : 'Job published successfully')
             }
-            router.push('/admin-center/jobs')
+            router.push(companyWorkspace?.returnPath ?? '/admin-center/jobs')
         } catch (error: unknown) {
             const message = error instanceof Error
                 ? error.message || 'Could not save the vacancy'
@@ -544,6 +555,8 @@ const CreateJobFormContent = ({
                 return;
             }
             toast.error(message);
+        } finally {
+            setCompanySaving(false)
         }
     };
 
@@ -603,7 +616,7 @@ const CreateJobFormContent = ({
                     </p>
                 </div>
 
-                {!initialJob ? (
+                {!initialJob && !companyWorkspace ? (
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                         <button
                             type="button"
@@ -705,7 +718,7 @@ const CreateJobFormContent = ({
                 </section>
             ) : null}
 
-            {!isSuperAdmin ? (
+            {!isSuperAdmin && !companyWorkspace ? (
                 <Modal
                     isOpen={isDevModeConfirmationOpen}
                     onClose={() => setIsDevModeConfirmationOpen(false)}
@@ -776,6 +789,7 @@ const CreateJobFormContent = ({
                                 className={inputClassName}
                                 type="text"
                                 id="companyName"
+                                readOnly={Boolean(companyWorkspace)}
                                 name="companyName"
                                 value={formData.companyName}
                                 onChange={handleFieldChange}
@@ -784,10 +798,10 @@ const CreateJobFormContent = ({
                             />
                         </div>
 
-                        <div className="flex flex-col">
+                        {!companyWorkspace ? <div className="flex flex-col">
                             <label htmlFor="applyLink" className={labelClassName}>External apply link</label>
                             <input className={inputClassName} type="url" id="applyLink" name="applyLink" value={formData.applyLink} onChange={handleFieldChange} placeholder="https://example.com/apply" />
-                        </div>
+                        </div> : null}
 
                         <div className="flex flex-col">
                             <label htmlFor="companyWebsite" className={labelClassName}>
@@ -797,6 +811,7 @@ const CreateJobFormContent = ({
                                 className={inputClassName}
                                 type="url"
                                 id="companyWebsite"
+                                readOnly={Boolean(companyWorkspace)}
                                 name="companyWebsite"
                                 value={formData.companyWebsite}
                                 onChange={handleFieldChange}
@@ -1286,7 +1301,7 @@ const CreateJobFormContent = ({
                     </div>
                 </div>
 
-                <fieldset className="rounded-xl border border-gray-200 p-4 md:p-6">
+                {!companyWorkspace ? <fieldset className="rounded-xl border border-gray-200 p-4 md:p-6">
                     <legend className="px-1 text-lg font-semibold">Publishing</legend>
                     <p className="mb-4 text-sm text-gray-600">
                         {initialJob ? 'Choose how this vacancy should appear to candidates.' : 'Choose whether to save privately or publish immediately.'}
@@ -1319,7 +1334,7 @@ const CreateJobFormContent = ({
                             )
                         })}
                     </div>
-                </fieldset>
+                </fieldset> : <p className="rounded-lg bg-blue-50 p-4 text-sm text-[#003b6d]">Saved privately as a draft. Publishing and applicant review are not available yet.</p>}
 
                 {submissionError ? (
                     <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -1342,8 +1357,8 @@ const CreateJobFormContent = ({
     );
 };
 
-const CreateJobForm = ({ initialJob }: { initialJob?: Job }) => {
-    return <CreateJobFormContent initialJob={initialJob} />
+const CreateJobForm = (props: CreateJobFormProps) => {
+    return <CreateJobFormContent {...props} />
 }
 
 export default CreateJobForm;

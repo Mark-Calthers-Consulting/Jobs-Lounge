@@ -34,6 +34,7 @@ import type {
 import Modal from '@/components/Modal'
 import CandidateEmailAccessSettings from '@/components/team-emails/CandidateEmailAccessSettings'
 import CompanyRegistrationSettings from '@/components/organizations/CompanyRegistrationSettings'
+import CompanyJobSettings from '@/components/organizations/CompanyJobSettings'
 
 const roleLabel = (role?: string) => {
     if (role === 'organization-manager') return 'Organization Manager'
@@ -300,6 +301,7 @@ const OrganizationSettingsPanel = () => {
         <div className="space-y-6">
             <FeaturedLimitSettings />
             <CompanyRegistrationSettings />
+            <CompanyJobSettings />
             <section className="overflow-hidden rounded-xl border border-gray-200 bg-white" aria-labelledby="candidate-access-heading">
                 <div className="border-b border-gray-100 p-5 sm:p-6">
                     <div className="flex items-start gap-3">

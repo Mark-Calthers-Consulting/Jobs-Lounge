@@ -99,7 +99,7 @@ describe('role-aware admin settings', () => {
         expect(screen.getByRole('heading', { name: 'Team access' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Support and region' })).toBeInTheDocument()
         expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
-            .toEqual(['Featured jobs', 'Company pilot registration', 'Candidate access', 'Team access', 'Support and region'])
+            .toEqual(['Featured jobs', 'Company pilot registration', 'Company job workspaces', 'Candidate access', 'Team access', 'Support and region'])
         expect(screen.getByRole('button', { name: 'Sign out team' })).toBeInTheDocument()
         expect(screen.queryByRole('heading', { name: 'Vacancy creation defaults' })).not.toBeInTheDocument()
     })

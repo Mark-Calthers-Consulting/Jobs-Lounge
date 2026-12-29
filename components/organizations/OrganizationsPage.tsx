@@ -1,5 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { organizationAction, organizationDetail, organizationList } from '@/api/organizations'
@@ -300,9 +301,10 @@ export default function OrganizationsPage() {
                     : ''}
               </p>
               <CompanyDetails details={entity.details} />
+              {company?.kind === 'external' ? <Link className="my-6 inline-block font-semibold text-[#003b6d] underline" href={`/admin-center/organizations/${company._id}/jobs`}>View company vacancies (read only)</Link> : null}
               <p className="mt-4 text-sm text-slate-600">
                 CAC information is submitted for manual review, not automatic verification. Approval
-                grants a read-only, free pilot company overview only.
+                grants free pilot access. Company jobs remain private drafts until publishing is released.
               </p>
               {request?.requester ? (
                 <p className="mt-4 text-sm">

@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   companyBootstrap,
@@ -90,8 +91,7 @@ export default function CompanyHome() {
         Manage company access requests and view your approved companies.
       </p>
       <div className={styles.notice}>
-        Free pilot · No automatic expiry. Company recruitment tools and employee invitations are not
-        available yet.
+        Free pilot · No automatic expiry. {data.jobsEnabled ? 'Prepare private vacancy drafts in your company workspace. Publishing and applicant review are not available yet.' : 'Company job workspaces are not available yet.'} Employee invitations are not available yet.
       </div>
       {!data.emailVerified ? (
         <section className={styles.panel}>
@@ -203,11 +203,12 @@ export default function CompanyHome() {
           ) : company.data ? (
             <>
               <h3 className="mt-4 text-lg font-semibold">{company.data.details.legalName}</h3>
+              {data.jobsEnabled && company.data.status === 'active' ? <Link className={`${styles.button} mt-4`} href={`/company/${company.data._id}`}>Open company workspace</Link> : null}
               <p
                 className={`${styles.notice} ${company.data.status === 'suspended' ? styles.error : ''}`}
               >
                 {company.data.status === 'active'
-                  ? 'Approved · Free pilot access. This is a read-only overview; recruitment tools are not available yet.'
+                  ? data.jobsEnabled ? 'Approved · Free pilot access. Prepare private vacancy drafts in your company workspace.' : 'Approved · Free pilot access. Company job workspaces are not available yet.'
                   : `Access suspended. ${company.data.statusReason || 'Contact MCC for the explanation.'} Your separate candidate account is unaffected.`}
               </p>
               <CompanyDetails details={company.data.details} />

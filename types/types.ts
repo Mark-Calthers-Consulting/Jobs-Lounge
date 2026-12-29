@@ -1049,6 +1049,8 @@ export type StaffSessionDurationPolicy = {
 }
 
 export type OrganizationSettings = PublicPlatformSettings & {
+  companyJobsEnabled?: boolean
+  jobOwnershipEnforced?: boolean
   jobFlagLimits: { featured: number }
   recruiterCandidateEmailsEnabled: boolean
   staffSessionDurationHours: StaffSessionDurationPolicy
@@ -1062,7 +1064,7 @@ export type OrganizationSettings = PublicPlatformSettings & {
 
 export type OrganizationSettingsUpdate = Partial<Pick<
   OrganizationSettings,
-  'supportEmail' | 'timeZone' | 'candidateRegistrationEnabled' | 'companyRegistrationEnabled' | 'recruiterCandidateEmailsEnabled' | 'academicQualificationEnforcementEnabled' | 'staffSessionDurationHours' | 'jobFlagLimits'
+  'supportEmail' | 'timeZone' | 'candidateRegistrationEnabled' | 'companyRegistrationEnabled' | 'companyJobsEnabled' | 'jobOwnershipEnforced' | 'recruiterCandidateEmailsEnabled' | 'academicQualificationEnforcementEnabled' | 'staffSessionDurationHours' | 'jobFlagLimits'
 >> & {
   revision: number
 }

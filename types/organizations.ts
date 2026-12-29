@@ -46,6 +46,7 @@ export type CompanyOrganization = {
   history?: OrganizationHistory[]
 }
 export type CompanyBootstrap = {
+  jobsEnabled?: boolean
   registrationEnabled: boolean
   emailVerified: boolean
   contactEmail: string

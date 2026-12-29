@@ -169,7 +169,9 @@ Implemented foundation checklist (28 December 2026):
 - [x] Revision/idempotency checks, transactional approval, shared-account deletion guards, private audits, persistent rate limits and deduplicated transactional notifications.
 - [x] Disabled-by-default enrollment switch and dry-run-first protected MCC bootstrap tooling.
 - [ ] Production rollout: deploy backend and restart every worker, reconcile indexes, select the existing Super-admin owner and dry-run/apply MCC bootstrap, deploy frontend, assign managers, smoke-test and enable requests.
-- [ ] Organization-scoped company recruitment tools, employee invitations, migration of legacy MCC ownership, commercial entitlements and cross-company recruitment viewing.
+- [x] Company draft workspace implemented in source: organization-scoped authoring, preview, List/Grid, archive/restore, immutable vacancy ownership and read-only MCC vacancy oversight. Separate rollout switch defaults off.
+- [x] Dry-run-first MCC vacancy-ownership migration and strict ownership readiness checks implemented; production migration/enablement not performed by local verification. See [company jobs rollout](../backend/docs/company-jobs.md).
+- [ ] Company publishing and applicant review, employee invitations, application/document tenancy, commercial entitlements and cross-company applicant viewing.
 
 Evolve the current MCC-operated product into a platform with independent company workspaces. Keep the implemented product inventory in the [Jobs Lounge feature catalogue](../backend/docs/features.md); this section tracks the seven expansion workstreams, not shipped capabilities.
 
