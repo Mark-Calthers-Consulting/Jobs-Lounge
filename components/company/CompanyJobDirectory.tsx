@@ -75,6 +75,7 @@ export default function CompanyJobDirectory({ organizationId, oversight = false,
               <div className="mt-auto flex flex-wrap gap-3 text-sm">
                 <button type="button" className="font-semibold text-[#003b6d] underline" onClick={() => setPreviewId(job._id)}>Preview<span className="sr-only"> {job.title}</span></button>
                 {!oversight && !job.deletedAt ? <Link className="font-semibold text-[#003b6d] underline" href={`${base}/${job._id}/edit`}>Edit<span className="sr-only"> {job.title}</span></Link> : null}
+                {!oversight ? <Link className="font-semibold text-[#003b6d] underline" href={`/company/${organizationId}/applications?jobId=${encodeURIComponent(job._id)}`}>Applicants<span className="sr-only"> for {job.title}</span></Link> : null}
                 {!oversight ? <button type="button" className="font-semibold text-[#003b6d] underline" onClick={() => { lifecycle.reset(); setDecision({ job, action: job.deletedAt ? 'restore' : 'archive', mutationId: crypto.randomUUID() }) }}>{job.deletedAt ? 'Restore' : 'Archive'}<span className="sr-only"> {job.title}</span></button> : null}
               </div>
             </article>)}</div>}

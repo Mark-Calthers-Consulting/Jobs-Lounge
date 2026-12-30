@@ -174,6 +174,22 @@
   line-height: 28px;
   font-weight: 600;
 }
+.review { min-width: 0; }
+.reviewPanel {
+  min-width: 0;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #dae3ef;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.reviewFilters { margin-top: 16px; padding: 16px; }
+.stageFilters button { min-height: 32px; font-size: 14px; line-height: 20px; padding: 4px 12px; }
+.notice.workspaceNotice { margin-top: 0; margin-bottom: 16px; padding: 8px 12px; }
+.review :is(a, button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid #184aa2;
+  outline-offset: 4px;
+}
 .notice {
   padding: 16px;
   border: 1px solid #cbdced;

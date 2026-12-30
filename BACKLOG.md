@@ -176,14 +176,22 @@ Implemented foundation checklist (28 December 2026):
 
 Next release: usable company recruitment (publishing and applicant review together).
 
-- [x] Batch 1 implemented in source: shared recruitment capabilities/transactional owner guards, MCC-only application queries and nested reporting/audience joins, candidate-wide account operations, immutable submission snapshots and internal company applicant/CV/review services. No new company review endpoints or publishing enablement. MCC recruitment reporting remains MCC-only even for Super-admins; platform registration/profile snapshots remain separate.
+- [x] Batch 1 implemented in source: shared recruitment capabilities/transactional owner guards, MCC-only application queries and nested reporting/audience joins, candidate-wide account operations, reused synchronized candidate snapshots and internal company applicant/CV/review services. No new company review endpoints or publishing enablement. MCC recruitment reporting remains MCC-only even for Super-admins; platform registration/profile snapshots remain separate.
 - [ ] Batch 1 production rollout: deploy backend and restart all API/outbox workers, then smoke-test MCC reviews/Hired, personal history, application exports and staff email audiences. No new indexes, ownership remigration, historical snapshot backfill or frontend build required for the backend foundation.
-- [ ] Batch 2: connect scoped company applicant routes/screens and vacancy lifecycle controls to the shared services; keep publishing gated until public discovery/application intake and final oversight checks are ready.
+- [x] Batch 2 implemented in source: owner-scoped applicant routes/screens, search/filter/stage totals/cursor pagination, review stages/Hired/priority, private notes/activity, authenticated submitted CVs, atomic bulk review and conflict handling. Existing private vacancy create/edit/preview/archive/restore controls link to scoped applicants. No employer emails, global candidate-profile access, company exports/analytics or publishing enablement.
+- [ ] Batch 2 rollout: backend and worker restart before frontend; smoke-test two approved companies, multi-company ownership, suspension/revocation, saved CVs and unchanged MCC/candidate workflows. Empty company applicant queues are expected until publishing/intake ships; do not seed production applications to simulate use.
+- [ ] Batch 3: release direct company publishing/close/reopen with public discovery and application intake, plus explicit read-only MCC external-applicant oversight. Keep publishing unavailable until that coordinated release passes isolation and lifecycle checks.
+
+Optional suggestion — not scheduled or required for company rollout: consider frozen submission-time
+candidate profile snapshots if historical review/audit needs justify the extra stored data. The current
+decision is to reuse the synchronized `candidateSnapshot`, not add a second `submissionSnapshot`.
+Saved application CV references and academic assessments already retain their historical evidence
+and are not part of this deferred suggestion.
 
 - [ ] Let approved, active company owners publish directly, close/reopen vacancies and manage their lifecycle within their own organization. No separate MCC approval per vacancy.
 - [ ] Include eligible company vacancies in public discovery and candidate applications with organization-aware status, grouping, suspension and application-intake checks. Preserve existing MCC client names and workflows.
-- [ ] Add owner-scoped applicant lists, application detail and existing review stages, including Hired and actual hire dates. Access follows the vacancy's organization, not a client-supplied ID or company name.
-- [ ] Define and enforce application-context access to submitted candidate details and submitted CVs. Do not expose unrelated applications, the global candidate directory or general current-profile/CV browsing.
+- [x] Add owner-scoped applicant lists, application detail and existing review stages, including Hired and actual hire dates. Access follows the vacancy's organization, not a client-supplied ID or company name.
+- [x] Define and enforce application-context access to synchronized candidate details and submitted CVs. Do not expose unrelated applications, the global candidate directory or general current-profile/CV browsing.
 - [ ] Extend read-only company recruitment oversight to Super-admins and Organization Managers without giving ordinary MCC Admins/Recruiters external access or granting external recruitment editing.
 - [ ] Review every application/document, notification, worker, public lookup and cache path before release. Preserve platform account/application transactional emails; do not add employer email composers, MCC template access or bulk candidate messaging.
 - [ ] Test two companies plus MCC, direct API bypasses, suspension and permission races, candidate access, historical submissions and unchanged MCC recruitment. Payments, invitations and external analytics/exports remain separate releases.

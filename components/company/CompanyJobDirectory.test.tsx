@@ -26,6 +26,7 @@ describe('company job directory', () => {
     fireEvent.change(screen.getByLabelText('Sort'), { target: { value: 'oldest' } })
     await waitFor(() => expect(api.companyJobs).toHaveBeenLastCalledWith('org-one', expect.objectContaining({ search: 'Finance', sort: 'oldest', page: 1 }), false))
     expect(screen.getByRole('link', { name: 'Create job' })).toHaveAttribute('href', '/company/org-one/jobs/create')
+    expect(await screen.findByRole('link', { name: 'Applicants for Operations manager' })).toHaveAttribute('href', '/company/org-one/applications?jobId=job-one')
   })
   it('oversight never exposes create, edit or archive controls', async () => {
     mount(true)
@@ -33,6 +34,7 @@ describe('company job directory', () => {
     expect(screen.queryByRole('link', { name: 'Create job' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Edit/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Archive/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Applicants/ })).not.toBeInTheDocument()
     expect(api.companyJobs).toHaveBeenCalledWith('org-one', expect.anything(), true)
   })
   it('archive confirmation sends the displayed revision and an idempotent mutation identifier', async () => {

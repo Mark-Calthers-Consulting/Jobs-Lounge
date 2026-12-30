@@ -150,6 +150,10 @@ const nextConfig: NextConfig = {
         headers: privateResponseHeaders,
       },
       {
+        source: '/company/:path*',
+        headers: privateResponseHeaders,
+      },
+      {
         source: '/api/backend/:path*',
         headers: privateResponseHeaders,
       },

@@ -22,7 +22,8 @@ describe('company workspace access', () => {
     expect(await screen.findByRole('heading', { name: 'Company overview' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Jobs' })).toHaveAttribute('href', '/company/org-one/jobs')
     expect(screen.getByText(/Drafts are private/)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Emails|Applicants|Analytics/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Applicants' })).toHaveAttribute('href', '/company/org-one/applications')
+    expect(screen.queryByRole('link', { name: /Emails|Analytics|Candidates/ })).not.toBeInTheDocument()
   })
   it('blocked workspaces never fetch company documents or render job controls', async () => {
     api.companyBootstrap.mockResolvedValue({ jobsEnabled: false, organizations: [{ _id: 'org-one', status: 'active', details }] })

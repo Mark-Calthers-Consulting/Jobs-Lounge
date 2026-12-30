@@ -8,11 +8,13 @@ import { companyJob, saveCompanyJob } from '@/api/companyJobs'
 import { useUser } from '@/hooks/useUsers'
 import CreateJobForm from '@/components/CreateJobForm'
 import CompanyJobDirectory from './CompanyJobDirectory'
+import CompanyApplications from './CompanyApplications'
+import CompanyApplicationReview from './CompanyApplicationReview'
 import { CompanyDetails } from './CompanyDetails'
 import styles from './Company.module.css'
 
-export default function CompanyWorkspace({ organizationId, mode = 'overview', jobId }: {
-  organizationId: string; mode?: 'overview' | 'jobs' | 'create' | 'edit' | 'details'; jobId?: string
+export default function CompanyWorkspace({ organizationId, mode = 'overview', jobId, applicationId }: {
+  organizationId: string; mode?: 'overview' | 'jobs' | 'create' | 'edit' | 'details' | 'applications' | 'review'; jobId?: string; applicationId?: string
 }) {
   const user = useUser().data
   const router = useRouter()
@@ -30,20 +32,20 @@ export default function CompanyWorkspace({ organizationId, mode = 'overview', jo
   if (!allowed || !details.data) return <div className={styles.panel}><h1 className={styles.title}>Workspace unavailable</h1><p className={styles.subtitle}>Company job access may be paused or this company is not active. Your company status and requests remain available.</p><Link className={styles.secondary} href="/company">My companies</Link></div>
   const org = details.data
   return <div key={organizationId} className="[&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_select:focus-visible]:outline-2">
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
       <p className="text-lg font-semibold">{org.details.legalName}</p>
       <label className="flex flex-col gap-2 text-sm">Company
-        <select value={organizationId} className={styles.input} onChange={(event) => router.push(`/company/${event.target.value}`)}>
+        <select aria-label="Company" value={organizationId} className={styles.input} onChange={(event) => router.push(`/company/${event.target.value}`)}>
           {bootstrap.data.organizations.filter((row) => row.status === 'active').map((row) => <option key={row._id} value={row._id}>{row.details.legalName}</option>)}
         </select>
       </label>
     </div>
-    <nav aria-label="Company workspace" className="mb-6 flex flex-wrap gap-4 text-sm font-semibold text-[#003b6d]">
-      {([['overview', '', 'Overview'], ['jobs', '/jobs', 'Jobs'], ['details', '/details', 'Company details']] as const).map(([key, path, label]) => <Link key={key} href={`${base}${path}`} aria-current={mode === key || key === 'jobs' && ['create', 'edit'].includes(mode) ? 'page' : undefined} className="rounded-md px-3 py-2 aria-[current=page]:bg-blue-50">{label}</Link>)}
+    <nav aria-label="Company workspace" className="mb-4 flex flex-wrap gap-4 text-sm font-semibold text-[#003b6d]">
+      {([['overview', '', 'Overview'], ['jobs', '/jobs', 'Jobs'], ['applications', '/applications', 'Applicants'], ['details', '/details', 'Company details']] as const).map(([key, path, label]) => <Link key={key} href={`${base}${path}`} aria-current={mode === key || key === 'jobs' && ['create', 'edit'].includes(mode) || key === 'applications' && mode === 'review' ? 'page' : undefined} className="rounded-md px-3 py-2 aria-[current=page]:bg-blue-50">{label}</Link>)}
       <Link className="px-3 py-2" href="/company">My companies</Link>
     </nav>
-    <p className={styles.notice}>Free pilot · Drafts are private. Publishing and applicant review are not available yet.</p>
-    {['create', 'edit'].includes(mode) ? job.data?.deletedAt ? <p role="alert">Restore this draft from Jobs before editing it.</p> : <CreateJobForm key={`${organizationId}:${jobId || 'new'}`} initialJob={job.data} companyWorkspace={{
+    <p className={`${styles.notice} ${styles.workspaceNotice}`}>Free pilot · Drafts are private. Public publishing and new company applications are not available yet.</p>
+    {mode === 'applications' ? <CompanyApplications key={`${user?._id}:${organizationId}`} organizationId={organizationId} /> : mode === 'review' && applicationId ? <CompanyApplicationReview key={`${user?._id}:${organizationId}:${applicationId}`} organizationId={organizationId} applicationId={applicationId} /> : ['create', 'edit'].includes(mode) ? job.data?.deletedAt ? <p role="alert">Restore this draft from Jobs before editing it.</p> : <CreateJobForm key={`${organizationId}:${jobId || 'new'}`} initialJob={job.data} companyWorkspace={{
       company: { name: org.details.legalName, website: org.details.website }, returnPath: `${base}/jobs`,
       save: async (data, locations) => {
         const { company: _company, status: _status, applyLink: _applyLink, ...content } = data

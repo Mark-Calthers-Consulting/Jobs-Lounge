@@ -91,7 +91,7 @@ export default function CompanyHome() {
         Manage company access requests and view your approved companies.
       </p>
       <div className={styles.notice}>
-        Free pilot · No automatic expiry. {data.jobsEnabled ? 'Prepare private vacancy drafts in your company workspace. Publishing and applicant review are not available yet.' : 'Company job workspaces are not available yet.'} Employee invitations are not available yet.
+        Free pilot · No automatic expiry. {data.jobsEnabled ? 'Prepare private vacancy drafts and review recorded applications in your company workspace. Public publishing and new company applications are not available yet.' : 'Company job workspaces are not available yet.'} Employee invitations are not available yet.
       </div>
       {!data.emailVerified ? (
         <section className={styles.panel}>
