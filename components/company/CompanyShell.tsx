@@ -25,7 +25,6 @@ export default function CompanyShell({ children }: { children: React.ReactNode }
               My companies
             </Link>
           ) : null}
-          <Link href="/admin-center/login">MCC team sign in</Link>
           {user ? (
             <button
               type="button"
