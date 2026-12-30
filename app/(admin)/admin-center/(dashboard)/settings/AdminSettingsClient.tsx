@@ -3,7 +3,7 @@ import FeaturedLimitSettings from '@/components/FeaturedLimitSettings'
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import {
     FiArrowRight,
     FiCheckCircle,
@@ -300,8 +300,6 @@ const OrganizationSettingsPanel = () => {
     return (
         <div className="space-y-6">
             <FeaturedLimitSettings />
-            <CompanyRegistrationSettings />
-            <CompanyJobSettings />
             <section className="overflow-hidden rounded-xl border border-gray-200 bg-white" aria-labelledby="candidate-access-heading">
                 <div className="border-b border-gray-100 p-5 sm:p-6">
                     <div className="flex items-start gap-3">
@@ -536,39 +534,70 @@ const OrganizationSettingsPanel = () => {
     )
 }
 
+const ExternalOrganizationSettingsPanel = () => {
+    const query = useOrganizationSettings()
+    if (query.isLoading) return <p role="status">Loading external organization settings…</p>
+    if (query.isError || !query.data) return (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
+            Unable to load external organization settings.
+            <button type="button" onClick={() => void query.refetch()} className="ml-2 font-semibold underline">Try again</button>
+        </div>
+    )
+    return <div className="space-y-6"><CompanyRegistrationSettings /><CompanyJobSettings /></div>
+}
+
+const SETTINGS_SECTIONS = [
+    { id: 'organization', label: 'Organization' },
+    { id: 'external-organizations', label: 'External organizations' },
+    { id: 'personal', label: 'Personal' },
+] as const
+type SettingsSection = typeof SETTINGS_SECTIONS[number]['id']
+
 const AdminSettingsClient = () => {
     const userQuery = useUser()
     const searchParams = useSearchParams()
     const router = useRouter()
     const pathname = usePathname()
     const isSuperAdmin = userQuery.data?.role === 'super-admin'
-    const section = isSuperAdmin && searchParams.get('section') === 'organization'
-        ? 'organization'
+    const requestedSection = searchParams.get('section')
+    const section: SettingsSection = isSuperAdmin && (requestedSection === 'organization' || requestedSection === 'external-organizations')
+        ? requestedSection
         : 'personal'
 
-    const setSection = (next: 'personal' | 'organization') => {
+    const setSection = (next: SettingsSection) => {
         const params = new URLSearchParams(searchParams.toString())
-        if (next === 'organization') params.set('section', 'organization')
+        if (next !== 'personal') params.set('section', next)
         else params.delete('section')
         router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false })
+    }
+
+    const navigateTabs = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+        let next: number
+        if (event.key === 'ArrowRight') next = (index + 1) % SETTINGS_SECTIONS.length
+        else if (event.key === 'ArrowLeft') next = (index + SETTINGS_SECTIONS.length - 1) % SETTINGS_SECTIONS.length
+        else if (event.key === 'Home') next = 0
+        else if (event.key === 'End') next = SETTINGS_SECTIONS.length - 1
+        else return
+        event.preventDefault()
+        setSection(SETTINGS_SECTIONS[next].id)
+        document.getElementById(`settings-tab-${SETTINGS_SECTIONS[next].id}`)?.focus()
     }
 
     return (
         <div className="mx-auto max-w-5xl">
             <header>
                 <h1 className="text-3xl font-bold tracking-tight text-gray-950">Settings</h1>
-                <p className="mt-2 max-w-2xl text-gray-600">Manage your staff account, organization details, and team access.</p>
+                <p className="mt-2 max-w-2xl text-gray-600">{section === 'external-organizations' ? 'Manage registration and workspace access for companies outside MCC.' : 'Manage your staff account, MCC settings and team access.'}</p>
             </header>
 
             {isSuperAdmin ? (
-                <div className="mt-6 flex w-fit rounded-lg border border-gray-200 bg-white p-1" role="tablist" aria-label="Settings sections">
-                    <button type="button" role="tab" aria-selected={section === 'organization'} onClick={() => setSection('organization')} className={`rounded-md px-4 py-2 text-sm font-semibold ${section === 'organization' ? 'bg-[#003B6D] text-white' : 'text-gray-600 hover:bg-gray-50'}`}>Organization</button>
-                    <button type="button" role="tab" aria-selected={section === 'personal'} onClick={() => setSection('personal')} className={`rounded-md px-4 py-2 text-sm font-semibold ${section === 'personal' ? 'bg-[#003B6D] text-white' : 'text-gray-600 hover:bg-gray-50'}`}>Personal</button>
+                <div className="mt-6 flex w-fit max-w-full flex-wrap rounded-lg border border-gray-200 bg-white p-1" role="tablist" aria-label="Settings sections">
+                    {SETTINGS_SECTIONS.map((tab, index) => <button key={tab.id} id={`settings-tab-${tab.id}`} type="button" role="tab" aria-controls={`settings-panel-${tab.id}`} aria-selected={section === tab.id} tabIndex={section === tab.id ? 0 : -1} onKeyDown={(event) => navigateTabs(event, index)} onClick={() => setSection(tab.id)} className={`rounded-md px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 ${section === tab.id ? 'bg-[#003B6D] text-white' : 'text-gray-600 hover:bg-gray-50'}`}>{tab.label}</button>)}
                 </div>
             ) : null}
 
-            <div className="mt-6">
-                {section === 'organization' ? <OrganizationSettingsPanel /> : <PersonalSettings />}
+            <div className="mt-6" id={`settings-panel-${section}`} role={isSuperAdmin ? 'tabpanel' : undefined} aria-labelledby={isSuperAdmin ? `settings-tab-${section}` : undefined}>
+                {section === 'organization' ? <OrganizationSettingsPanel /> : section === 'external-organizations' ? <ExternalOrganizationSettingsPanel /> : <PersonalSettings />}
             </div>
         </div>
     )

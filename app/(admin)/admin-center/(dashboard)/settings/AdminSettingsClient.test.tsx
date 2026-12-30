@@ -3,10 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AdminSettingsClient from './AdminSettingsClient'
 
-let currentRole: 'admin' | 'recruiter' | 'super-admin' = 'admin'
+let currentRole: 'admin' | 'recruiter' | 'super-admin' | 'organization-manager' = 'admin'
 let currentSection = ''
+let settingsLoading = false
+let settingsError = false
+let companyJobsEnabled = false
 const signOutAll = vi.hoisted(() => vi.fn())
 const updateOrganization = vi.hoisted(() => vi.fn())
+const replaceRoute = vi.hoisted(() => vi.fn())
 vi.mock('@/components/team-emails/CandidateEmailAccessSettings', () => ({ default: () => <div>Individual candidate email access controls</div> }))
 vi.mock('@/hooks/useJobFlags', () => ({
     useJobFlagUsage: () => ({ data: { used: 2, limit: 3, timeZone: 'Africa/Lagos' }, isLoading: false, isError: false }),
@@ -14,7 +18,7 @@ vi.mock('@/hooks/useJobFlags', () => ({
 
 vi.mock('next/navigation', () => ({
     usePathname: () => '/admin-center/settings',
-    useRouter: () => ({ replace: vi.fn() }),
+    useRouter: () => ({ replace: replaceRoute }),
     useSearchParams: () => new URLSearchParams(currentSection),
 }))
 
@@ -40,6 +44,9 @@ vi.mock('@/hooks/useSettings', () => ({
     useOrganizationSettings: () => ({
         data: {
             supportEmail: 'support@example.com',
+            companyRegistrationEnabled: false,
+            companyJobsEnabled,
+            jobOwnershipEnforced: true,
             timeZone: 'Africa/Lagos',
             candidateRegistrationEnabled: true,
             recruiterCandidateEmailsEnabled: false,
@@ -51,13 +58,18 @@ vi.mock('@/hooks/useSettings', () => ({
             },
             revision: 1,
         },
-        isLoading: false,
-        isError: false,
+        isLoading: settingsLoading,
+        isPending: settingsLoading,
+        isError: settingsError,
         refetch: vi.fn(),
     }),
     useUpdateOrganizationSettings: () => ({
         isPending: false,
         mutateAsync: updateOrganization,
+        reset: vi.fn(),
+        mutate: (payload: unknown, callbacks?: { onSuccess?: () => void }) => {
+            void Promise.resolve(updateOrganization(payload)).then(() => callbacks?.onSuccess?.())
+        },
     }),
 }))
 
@@ -76,8 +88,12 @@ describe('role-aware admin settings', () => {
     beforeEach(() => {
         currentRole = 'admin'
         currentSection = ''
+        settingsLoading = false
+        settingsError = false
+        companyJobsEnabled = false
         signOutAll.mockReset()
-        updateOrganization.mockReset()
+        updateOrganization.mockReset().mockResolvedValue({})
+        replaceRoute.mockReset()
     })
 
     it('shows personal account settings to an Administrator without Organization access', () => {
@@ -93,15 +109,96 @@ describe('role-aware admin settings', () => {
         currentRole = 'super-admin'
         currentSection = 'section=organization'
         render(<AdminSettingsClient />)
-        expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Organization', 'Personal'])
+        expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Organization', 'External organizations', 'Personal'])
         expect(screen.getByRole('tab', { name: 'Organization' })).toHaveAttribute('aria-selected', 'true')
         expect(screen.getByRole('heading', { name: 'Candidate access' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Team access' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Support and region' })).toBeInTheDocument()
         expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
-            .toEqual(['Featured jobs', 'Company pilot registration', 'Company job workspaces', 'Candidate access', 'Team access', 'Support and region'])
+            .toEqual(['Featured jobs', 'Candidate access', 'Team access', 'Support and region'])
+        expect(screen.queryByRole('heading', { name: 'Company pilot registration' })).not.toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Sign out team' })).toBeInTheDocument()
         expect(screen.queryByRole('heading', { name: 'Vacancy creation defaults' })).not.toBeInTheDocument()
+    })
+
+    it('places external company controls in their own tab without MCC controls or an ownership switch', () => {
+        currentRole = 'super-admin'
+        currentSection = 'section=external-organizations'
+        render(<AdminSettingsClient />)
+        const tab = screen.getByRole('tab', { name: 'External organizations' })
+        expect(tab).toHaveAttribute('aria-selected', 'true')
+        expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', tab.id)
+        expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent))
+            .toEqual(['Company pilot registration', 'Company job workspaces'])
+        expect(screen.queryByRole('heading', { name: 'Team access' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'Featured jobs' })).not.toBeInTheDocument()
+        expect(screen.getAllByRole('switch')).toHaveLength(2)
+        expect(screen.queryByRole('switch', { name: /strict vacancy ownership/i })).not.toBeInTheDocument()
+        expect(screen.getByText(/Vacancy ownership is always enforced/)).toBeInTheDocument()
+    })
+
+    it('keeps external settings inaccessible to other staff even through a direct section URL', () => {
+        for (const role of ['admin', 'recruiter', 'organization-manager'] as const) {
+            currentRole = role
+            currentSection = 'section=external-organizations'
+            const view = render(<AdminSettingsClient />)
+            expect(screen.getByRole('heading', { name: 'Staff account' })).toBeInTheDocument()
+            expect(screen.queryByRole('tab', { name: 'External organizations' })).not.toBeInTheDocument()
+            expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+            view.unmount()
+        }
+    })
+
+    it('supports tab links and keyboard navigation while preserving unrelated URL parameters', () => {
+        currentRole = 'super-admin'
+        currentSection = 'section=organization&source=team'
+        render(<AdminSettingsClient />)
+        fireEvent.click(screen.getByRole('tab', { name: 'External organizations' }))
+        expect(replaceRoute).toHaveBeenLastCalledWith('/admin-center/settings?section=external-organizations&source=team', { scroll: false })
+        fireEvent.keyDown(screen.getByRole('tab', { name: 'Organization' }), { key: 'ArrowRight' })
+        expect(screen.getByRole('tab', { name: 'External organizations' })).toHaveFocus()
+        fireEvent.keyDown(screen.getByRole('tab', { name: 'External organizations' }), { key: 'End' })
+        expect(replaceRoute).toHaveBeenLastCalledWith('/admin-center/settings?source=team', { scroll: false })
+        expect(screen.getByRole('tab', { name: 'Personal' })).toHaveFocus()
+    })
+
+    it('requires confirmation and only changes workspace availability when enabling company jobs', async () => {
+        currentRole = 'super-admin'
+        currentSection = 'section=external-organizations'
+        render(<AdminSettingsClient />)
+        fireEvent.click(screen.getByRole('switch', { name: 'Enable company job workspaces' }))
+        expect(updateOrganization).not.toHaveBeenCalled()
+        const dialog = screen.getByRole('dialog', { name: 'Enable company job workspaces?' })
+        expect(dialog).toHaveTextContent('Publishing and applicant review remain unavailable.')
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm change' }))
+        await waitFor(() => expect(updateOrganization).toHaveBeenCalledWith({ companyJobsEnabled: true, revision: 1 }))
+    })
+
+    it('can pause company workspaces without offering to disable ownership', async () => {
+        currentRole = 'super-admin'
+        currentSection = 'section=external-organizations'
+        companyJobsEnabled = true
+        render(<AdminSettingsClient />)
+        fireEvent.click(screen.getByRole('switch', { name: 'Pause company job workspaces' }))
+        const dialog = screen.getByRole('dialog', { name: 'Pause company job workspaces?' })
+        expect(dialog).toHaveTextContent('saved drafts and accounts will not be deleted')
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm change' }))
+        await waitFor(() => expect(updateOrganization).toHaveBeenCalledWith({ companyJobsEnabled: false, revision: 1 }))
+    })
+
+    it('keeps external settings loading and errors explicit instead of showing editable controls', () => {
+        currentRole = 'super-admin'
+        currentSection = 'section=external-organizations'
+        settingsLoading = true
+        const view = render(<AdminSettingsClient />)
+        expect(screen.getByRole('status')).toHaveTextContent('Loading external organization settings')
+        expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+        settingsLoading = false
+        settingsError = true
+        view.rerender(<AdminSettingsClient />)
+        expect(screen.getByRole('alert')).toHaveTextContent('Unable to load external organization settings')
+        expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+        expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     })
 
     it('requires confirmation before pausing candidate registration', async () => {

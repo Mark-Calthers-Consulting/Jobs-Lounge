@@ -147,7 +147,7 @@ Status: deferred
 
 ## Multi-company platform expansion
 
-Status: company account/approval foundation implemented in source; recruitment tenancy, invitations and commercial workspaces remain planned
+Status: company accounts, approvals and private draft tenancy implemented in source; publishing, applicant access, invitations and commercial workspaces remain planned
 
 Recorded: 17 December 2026 (Africa/Lagos).
 
@@ -170,8 +170,23 @@ Implemented foundation checklist (28 December 2026):
 - [x] Disabled-by-default enrollment switch and dry-run-first protected MCC bootstrap tooling.
 - [ ] Production rollout: deploy backend and restart every worker, reconcile indexes, select the existing Super-admin owner and dry-run/apply MCC bootstrap, deploy frontend, assign managers, smoke-test and enable requests.
 - [x] Company draft workspace implemented in source: organization-scoped authoring, preview, List/Grid, archive/restore, immutable vacancy ownership and read-only MCC vacancy oversight. Separate rollout switch defaults off.
-- [x] Dry-run-first MCC vacancy-ownership migration and strict ownership readiness checks implemented; production migration/enablement not performed by local verification. See [company jobs rollout](../backend/docs/company-jobs.md).
+- [x] Dry-run-first MCC vacancy-ownership migration and ownership readiness checks implemented. Operator output on 30 December 2026 confirmed 95 production vacancies assigned to MCC and ownership verified; this does not establish subsequent deployment or company-access enablement. See [company jobs rollout](../backend/docs/company-jobs.md).
+- [x] Settings cleanup implemented in source: keep MCC controls under Organization, put external registration/workspace availability in a separate External organizations tab, and make ownership enforcement permanent with no user-configurable disable switch.
 - [ ] Company publishing and applicant review, employee invitations, application/document tenancy, commercial entitlements and cross-company applicant viewing.
+
+Next release: usable company recruitment (publishing and applicant review together).
+
+- [ ] Let approved, active company owners publish directly, close/reopen vacancies and manage their lifecycle within their own organization. No separate MCC approval per vacancy.
+- [ ] Include eligible company vacancies in public discovery and candidate applications with organization-aware status, grouping, suspension and application-intake checks. Preserve existing MCC client names and workflows.
+- [ ] Add owner-scoped applicant lists, application detail and existing review stages, including Hired and actual hire dates. Access follows the vacancy's organization, not a client-supplied ID or company name.
+- [ ] Define and enforce application-context access to submitted candidate details and submitted CVs. Do not expose unrelated applications, the global candidate directory or general current-profile/CV browsing.
+- [ ] Extend read-only company recruitment oversight to Super-admins and Organization Managers without giving ordinary MCC Admins/Recruiters external access or granting external recruitment editing.
+- [ ] Review every application/document, notification, worker, public lookup and cache path before release. Preserve platform account/application transactional emails; do not add employer email composers, MCC template access or bulk candidate messaging.
+- [ ] Test two companies plus MCC, direct API bypasses, suspension and permission races, candidate access, historical submissions and unchanged MCC recruitment. Payments, invitations and external analytics/exports remain separate releases.
+
+The workspace availability switch remains a genuine pause/resume control. It does not choose
+between draft-only and live recruitment. Draft-only remains the current implementation until the
+publishing/applicant-review work above ships; no future functionality is enabled by this settings cleanup.
 
 Evolve the current MCC-operated product into a platform with independent company workspaces. Keep the implemented product inventory in the [Jobs Lounge feature catalogue](../backend/docs/features.md); this section tracks the seven expansion workstreams, not shipped capabilities.
 

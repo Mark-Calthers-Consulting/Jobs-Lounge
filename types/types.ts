@@ -1050,7 +1050,8 @@ export type StaffSessionDurationPolicy = {
 
 export type OrganizationSettings = PublicPlatformSettings & {
   companyJobsEnabled?: boolean
-  jobOwnershipEnforced?: boolean
+  /** Read-only compatibility status. Vacancy ownership cannot be disabled. */
+  readonly jobOwnershipEnforced?: true
   jobFlagLimits: { featured: number }
   recruiterCandidateEmailsEnabled: boolean
   staffSessionDurationHours: StaffSessionDurationPolicy
@@ -1064,7 +1065,7 @@ export type OrganizationSettings = PublicPlatformSettings & {
 
 export type OrganizationSettingsUpdate = Partial<Pick<
   OrganizationSettings,
-  'supportEmail' | 'timeZone' | 'candidateRegistrationEnabled' | 'companyRegistrationEnabled' | 'companyJobsEnabled' | 'jobOwnershipEnforced' | 'recruiterCandidateEmailsEnabled' | 'academicQualificationEnforcementEnabled' | 'staffSessionDurationHours' | 'jobFlagLimits'
+  'supportEmail' | 'timeZone' | 'candidateRegistrationEnabled' | 'companyRegistrationEnabled' | 'companyJobsEnabled' | 'recruiterCandidateEmailsEnabled' | 'academicQualificationEnforcementEnabled' | 'staffSessionDurationHours' | 'jobFlagLimits'
 >> & {
   revision: number
 }
