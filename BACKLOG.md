@@ -176,6 +176,10 @@ Implemented foundation checklist (28 December 2026):
 
 Next release: usable company recruitment (publishing and applicant review together).
 
+- [x] Batch 1 implemented in source: shared recruitment capabilities/transactional owner guards, MCC-only application queries and nested reporting/audience joins, candidate-wide account operations, immutable submission snapshots and internal company applicant/CV/review services. No new company review endpoints or publishing enablement. MCC recruitment reporting remains MCC-only even for Super-admins; platform registration/profile snapshots remain separate.
+- [ ] Batch 1 production rollout: deploy backend and restart all API/outbox workers, then smoke-test MCC reviews/Hired, personal history, application exports and staff email audiences. No new indexes, ownership remigration, historical snapshot backfill or frontend build required for the backend foundation.
+- [ ] Batch 2: connect scoped company applicant routes/screens and vacancy lifecycle controls to the shared services; keep publishing gated until public discovery/application intake and final oversight checks are ready.
+
 - [ ] Let approved, active company owners publish directly, close/reopen vacancies and manage their lifecycle within their own organization. No separate MCC approval per vacancy.
 - [ ] Include eligible company vacancies in public discovery and candidate applications with organization-aware status, grouping, suspension and application-intake checks. Preserve existing MCC client names and workflows.
 - [ ] Add owner-scoped applicant lists, application detail and existing review stages, including Hired and actual hire dates. Access follows the vacancy's organization, not a client-supplied ID or company name.
