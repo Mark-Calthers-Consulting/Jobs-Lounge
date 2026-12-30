@@ -34,19 +34,24 @@ export const useVacancies = (
         placeholderData: keepPreviousData,
         staleTime: 30_000,
         refetchInterval: 60_000,
+        refetchOnWindowFocus: 'always',
     })
 }
 
 export const useJobFilterOptions = () => useQuery({
     queryKey: ['vacancyFilterOptions'],
     queryFn: ({ signal }) => fetchJobFilterOptions(signal),
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: 'always',
 })
 
 export const useFeaturedJobs = () => useQuery({
     queryKey: ['featuredVacancies'],
     queryFn: ({ signal }) => fetchFeaturedJobs(signal),
     staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: 'always',
 })
 
 export const useSaveJob = () => {
@@ -70,6 +75,8 @@ export const useCheckApplicationStatus = (jobId: string, enabled = true) => {
         queryKey: ["application-status", jobId],
         queryFn: () => checkApplicationStatus(jobId),
         enabled,
+        refetchInterval: 60_000,
+        refetchOnWindowFocus: 'always',
     })
 }
 
@@ -78,5 +85,7 @@ export const useRecommendedJobs = (enabled = true) => {
         queryKey: ['recommendations'],
         queryFn: getRecommendedJobs,
         enabled,
+        refetchInterval: 60_000,
+        refetchOnWindowFocus: 'always',
     })
 }

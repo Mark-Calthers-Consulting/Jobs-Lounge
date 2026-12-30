@@ -11,11 +11,19 @@ vi.mock('@/hooks/useUsers', () => ({ useUser: () => ({ data: { _id: 'owner-one',
 const row = { applicationId: 'app-one', jobId: 'job-one', title: 'Operations manager', location: 'Lagos', name: 'Amina Bello',
   status: 'pending', priority: false, workflowVersion: 3, createdAt: '2026-12-30T10:00:00Z', updatedAt: '2026-12-30T10:00:00Z', highestEducation: 'HND', postNyscExperience: 2 }
 const page = { data: [row], timeZone: 'Africa/Lagos', pageInfo: { nextCursor: null, hasNextPage: false } }
-const mount = (org = 'org-one') => {
+const mount = (org = 'org-one', oversight = false) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-  return render(<QueryClientProvider client={client}><CompanyApplications organizationId={org} /></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}><CompanyApplications organizationId={org} oversight={oversight} /></QueryClientProvider>)
 }
 describe('company applicant directory', () => {
+  it('oversight supports filtering and detail links without selection or bulk mutations', async () => {
+    mount('org-one', true)
+    expect(await screen.findByRole('link', { name: 'Amina Bello' })).toHaveAttribute('href', expect.stringContaining('/admin-center/organizations/org-one/applications/app-one'))
+    expect(api.companyApplications).toHaveBeenCalledWith('org-one', expect.anything(), true)
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Move selected applications to')).not.toBeInTheDocument()
+    expect(api.updateCompanyApplications).not.toHaveBeenCalled()
+  })
   beforeEach(() => {
     vi.resetAllMocks(); api.query = ''
     api.companyApplications.mockResolvedValue(page)
@@ -30,7 +38,7 @@ describe('company applicant directory', () => {
     expect(screen.getByRole('button', { name: 'Awaiting review (1)' })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('button', { name: 'All (1)' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByRole('link', { name: /candidate profile|Emails|Export/i })).not.toBeInTheDocument()
-    expect(api.companyApplications).toHaveBeenCalledWith('org-one', expect.objectContaining({ limit: 20 }))
+    expect(api.companyApplications).toHaveBeenCalledWith('org-one', expect.objectContaining({ limit: 20 }), false)
   })
   it('applies name, vacancy and date edits together and retains them while switching stages', async () => {
     api.query = 'jobId=job-one&search=Amina'
@@ -53,7 +61,7 @@ describe('company applicant directory', () => {
     expect(screen.getByRole('status')).toHaveTextContent('1 selected on this page')
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByRole('link', { name: 'Tunde Ade' })
-    expect(api.companyApplications).toHaveBeenCalledWith('org-one', expect.objectContaining({ cursor: 'cursor-two' }))
+    expect(api.companyApplications).toHaveBeenCalledWith('org-one', expect.objectContaining({ cursor: 'cursor-two' }), false)
     expect(screen.getByRole('status')).toHaveTextContent('Applications to this company only')
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
     await screen.findByRole('link', { name: 'Amina Bello' })
@@ -71,7 +79,7 @@ describe('company applicant directory', () => {
     api.companyApplications.mockResolvedValue({ ...page, data: [] })
     mount()
     expect(await screen.findByRole('heading', { name: 'No applications yet' })).toBeInTheDocument()
-    expect(screen.getByText(/still private drafts/)).toBeInTheDocument()
+    expect(screen.getByText(/candidates apply to published vacancies/)).toBeInTheDocument()
   })
   it('hides cached application data when authorization fails', async () => {
     api.companyApplications.mockRejectedValue(new ApiError({ status: 'error', code: 'WORKSPACE_NOT_FOUND', message: 'Company workspace not found' }, 404))

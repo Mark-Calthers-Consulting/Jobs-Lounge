@@ -26,14 +26,14 @@ const activityLabel = (event: CompanyApplicationActivity) => {
   return 'Application submitted'
 }
 
-export default function CompanyApplicationReview({ organizationId, applicationId }: { organizationId: string; applicationId: string }) {
+export default function CompanyApplicationReview({ organizationId, applicationId, oversight = false }: { organizationId: string; applicationId: string; oversight?: boolean }) {
   const user = useUser().data
   const parameters = useSearchParams()
-  const listPath = `/company/${organizationId}/applications`
+  const listPath = `${oversight ? '/admin-center/organizations' : '/company'}/${organizationId}/applications`
   const requestedReturn = parameters.get('returnTo') || ''
   const back = requestedReturn === listPath || requestedReturn.startsWith(`${listPath}?`) ? requestedReturn : listPath
-  const key = companyReviewKey(user?._id, organizationId)
-  const detail = useQuery({ queryKey: [...key, 'detail', applicationId], queryFn: () => companyApplication(organizationId, applicationId),
+  const key = companyReviewKey(user?._id, organizationId, oversight)
+  const detail = useQuery({ queryKey: [...key, 'detail', applicationId], queryFn: () => companyApplication(organizationId, applicationId, oversight),
     enabled: Boolean(user), retry: companyReviewRetry, refetchInterval: 30000 })
   const { update, note: addNote } = useCompanyReviewMutations(organizationId)
   const [note, setNote] = useState('')
@@ -54,10 +54,10 @@ export default function CompanyApplicationReview({ organizationId, applicationId
             <p className={styles.subtitle}>{detail.data.job.title} · {detail.data.job.location}{detail.data.job.deletedAt ? ' · Archived vacancy' : ''}</p>
             <p className="mt-2 text-sm text-slate-600">Applied {formatDate(application.createdAt, timeZone)}</p></div>
           <div className="flex flex-wrap items-center gap-3"><StatusBadge status={application.status} />{application.priority ? <span className="text-sm font-semibold text-amber-800">Priority</span> : null}
-            <button className={styles.secondary} type="button" disabled={update.isPending} onClick={() => {
+            {!oversight ? <button className={styles.secondary} type="button" disabled={update.isPending} onClick={() => {
               setMessage('')
               update.mutate({ applicationId, expectedVersion: application.workflowVersion, priority: !application.priority }, { onSuccess: () => setMessage(application.priority ? 'Priority removed.' : 'Marked as priority.') })
-            }}>{application.priority ? 'Remove priority' : 'Mark priority'}</button></div>
+            }}>{application.priority ? 'Remove priority' : 'Mark priority'}</button> : null}</div>
         </div>
         {message ? <p role="status" className={styles.notice}>{message}</p> : null}
         {update.isError && !decision ? <p role="alert" className={`${styles.notice} ${styles.error}`}>{update.error.message}</p> : null}
@@ -79,7 +79,7 @@ export default function CompanyApplicationReview({ organizationId, applicationId
               <h2 className={styles.heading} id="submitted-documents-heading">Submitted documents</h2>
               <p className="mt-2 text-sm text-slate-600">Saved with this application. Replacing a profile CV does not replace a previously submitted document.</p>
               <div className={styles.actions}>
-                {application.cvSource === 'uploaded' ? <a className={styles.button} target="_blank" rel="noopener noreferrer" href={companySubmittedCvUrl(organizationId, applicationId)}>Open uploaded CV</a>
+                {application.cvSource === 'uploaded' ? <a className={styles.button} target="_blank" rel="noopener noreferrer" href={companySubmittedCvUrl(organizationId, applicationId, oversight)}>Open uploaded CV</a>
                   : application.cvSource === 'external' && safeLink(application.externalCvLink) ? <a className={styles.button} target="_blank" rel="noopener noreferrer" href={safeLink(application.externalCvLink)}>Open external CV link</a>
                   : <p className="text-sm text-slate-600">No accessible submitted CV recorded.</p>}
                 {safeLink(application.coverLetterLink) ? <a className={styles.secondary} target="_blank" rel="noopener noreferrer" href={safeLink(application.coverLetterLink)}>Open submitted cover letter</a> : null}
@@ -95,7 +95,7 @@ export default function CompanyApplicationReview({ organizationId, applicationId
             </section> : null}
           </div>
           <div className="min-w-0 space-y-4">
-            <section className={styles.reviewPanel} aria-labelledby="company-review-stage">
+            {oversight ? <section className={styles.reviewPanel}><h2 className={styles.heading}>Review stage</h2><p className="mt-4">{stageLabel(application.status)}</p>{application.hiredOn ? <p className="mt-2 text-sm">Hired {displayHireDate(application.hiredOn)}</p> : null}<p className="mt-3 text-sm text-slate-600">Read only. Recruitment changes are managed by the company.</p></section> : <><section className={styles.reviewPanel} aria-labelledby="company-review-stage">
               <h2 id="company-review-stage" className={styles.heading}>Review stage</h2>
               <label className={`${styles.field} mt-4`}>Move application to<select value={application.status} disabled={update.isPending} onChange={(event) => {
                 update.reset(); setHiredOn(application.hiredOn || hireDateToday(timeZone))
@@ -117,12 +117,12 @@ export default function CompanyApplicationReview({ organizationId, applicationId
                 <button type="submit" className={styles.button} disabled={addNote.isPending || !note.trim()}>{addNote.isPending ? 'Saving…' : 'Add note'}</button>
                 {addNote.isError ? <p role="alert" className="text-sm text-red-800">{addNote.error.message}</p> : null}
               </form>
-            </section>
+            </section></>}
           </div>
         </div>
-        <ApplicationActivity organizationId={organizationId} applicationId={applicationId} timeZone={timeZone} />
+        <ApplicationActivity organizationId={organizationId} applicationId={applicationId} timeZone={timeZone} oversight={oversight} />
       </>}
-    <Modal isOpen={Boolean(decision)} size="compact" title={decision?.status === 'hired' ? 'Record hire' : 'Change review stage?'}
+    <Modal isOpen={!oversight && Boolean(decision)} size="compact" title={decision?.status === 'hired' ? 'Record hire' : 'Change review stage?'}
       actionLabel={update.isPending ? 'Saving…' : decision?.status === 'hired' ? 'Save hire' : 'Confirm stage change'} disabled={update.isPending}
       actionDisabled={decision?.status === 'hired' && !hiredOn} onClose={closeDecision} onSubmit={() => {
         if (!decision) return
@@ -133,10 +133,10 @@ export default function CompanyApplicationReview({ organizationId, applicationId
   </section>
 }
 
-function ApplicationActivity({ organizationId, applicationId, timeZone }: { organizationId: string; applicationId: string; timeZone: string }) {
+function ApplicationActivity({ organizationId, applicationId, timeZone, oversight }: { organizationId: string; applicationId: string; timeZone: string; oversight: boolean }) {
   const user = useUser().data
-  const activity = useInfiniteQuery({ queryKey: [...companyReviewKey(user?._id, organizationId), 'activity', applicationId],
-    queryFn: ({ pageParam }) => companyApplicationActivity(organizationId, applicationId, pageParam),
+  const activity = useInfiniteQuery({ queryKey: [...companyReviewKey(user?._id, organizationId, oversight), 'activity', applicationId],
+    queryFn: ({ pageParam }) => companyApplicationActivity(organizationId, applicationId, pageParam, oversight),
     initialPageParam: undefined as string | undefined, getNextPageParam: (page) => page.pageInfo.nextCursor || undefined,
     enabled: Boolean(user), retry: companyReviewRetry, refetchInterval: 30000 })
   const events = activity.data?.pages.flatMap((page) => page.data) ?? []

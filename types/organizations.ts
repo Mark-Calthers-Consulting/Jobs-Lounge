@@ -33,6 +33,7 @@ export type CompanyRequest = {
   history?: OrganizationHistory[]
 }
 export type CompanyOrganization = {
+  recruitmentCapabilities?: string[]
   _id: string
   details: CompanyDetails
   kind: 'external' | 'internal'
@@ -47,6 +48,7 @@ export type CompanyOrganization = {
 }
 export type CompanyBootstrap = {
   jobsEnabled?: boolean
+  publishingEnabled?: boolean
   registrationEnabled: boolean
   emailVerified: boolean
   contactEmail: string

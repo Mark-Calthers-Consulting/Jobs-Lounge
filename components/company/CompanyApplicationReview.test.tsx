@@ -11,8 +11,18 @@ const application = { applicationId: 'app-one', jobId: 'job-one', status: 'pendi
   createdAt: '2026-12-01T10:00:00Z', cvSource: 'external', externalCvLink: 'https://example.test/submitted-cv',
   candidateSnapshot: { name: 'Amina Bello', email: 'amina@example.test', highestEducation: 'HND', postNyscExperience: 2, profileCompleted: true } }
 const detail = { application, job: { _id: 'job-one', title: 'Operations manager', location: 'Lagos' }, timeZone: 'Africa/Lagos' }
-const mount = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><CompanyApplicationReview organizationId="org-one" applicationId="app-one" /></QueryClientProvider>)
+const mount = (oversight = false) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><CompanyApplicationReview organizationId="org-one" applicationId="app-one" oversight={oversight} /></QueryClientProvider>)
 describe('company application review', () => {
+  it('oversight uses a separate read-only endpoint and never renders workflow or note controls', async () => {
+    mount(true)
+    await screen.findByRole('heading', { name: 'Amina Bello' })
+    expect(api.companyApplication).toHaveBeenCalledWith('org-one', 'app-one', true)
+    expect(screen.queryByLabelText('Move application to')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Review note')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /priority|Add note|Edit hire/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Back to applicants/ })).toHaveAttribute('href', '/admin-center/organizations/org-one/applications')
+    expect(api.updateCompanyApplication).not.toHaveBeenCalled()
+  })
   beforeEach(() => {
     vi.resetAllMocks(); api.query = ''
     api.companyApplication.mockResolvedValue(detail)

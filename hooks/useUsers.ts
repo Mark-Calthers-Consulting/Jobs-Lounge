@@ -23,6 +23,8 @@ export const useGetSavedJobs = (options: Options = {}) => {
         queryKey: ['savedJobs', page, limit],
         queryFn: () => getSavedJobs(page, limit),
         enabled,
+        refetchInterval: 60_000,
+        refetchOnWindowFocus: 'always',
     })
 }
 

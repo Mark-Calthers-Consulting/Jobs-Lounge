@@ -4,7 +4,7 @@ import { addCompanyApplicationNote, updateCompanyApplication, updateCompanyAppli
 import { useUser } from './useUsers'
 import { ApiError } from '@/api/errors'
 
-export const companyReviewKey = (userId: string | undefined, organizationId: string) => ['company-applications', userId, organizationId] as const
+export const companyReviewKey = (userId: string | undefined, organizationId: string, oversight = false) => ['company-applications', userId, organizationId, oversight ? 'oversight' : 'owner'] as const
 export const companyReviewRetry = (failures: number, error: Error) =>
   !(error instanceof ApiError && [401, 403, 404].includes(error.statusCode)) && failures < 1
 

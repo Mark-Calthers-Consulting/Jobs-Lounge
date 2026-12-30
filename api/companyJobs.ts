@@ -6,7 +6,7 @@ export type CompanyJob = Job & { revision: number; deletedAt?: string; organizat
 export type CompanyJobPage = {
   organization: { _id: string; name: string }
   jobs: CompanyJob[]; total: number; page: number; limit: number; totalPages: number
-  counts: { drafts: number; archived: number }
+  counts: { drafts: number; archived: number; open?: number; closed?: number }
 }
 const request = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> => {
   const options: RequestInit = { method, credentials: 'include', cache: 'no-store',
@@ -22,5 +22,6 @@ export const companyJob = (organization: string, id: string, oversight = false) 
   request<CompanyJob>(`${base(organization, oversight)}/${encodeURIComponent(id)}`)
 export const saveCompanyJob = (organization: string, body: unknown, id?: string) =>
   request<{ jobIds: string[]; replayed: boolean }>(`${base(organization)}${id ? `/${encodeURIComponent(id)}` : ''}`, id ? 'PATCH' : 'POST', body)
-export const companyJobLifecycle = (organization: string, id: string, action: 'archive' | 'restore', body: unknown) =>
+export type CompanyJobAction = 'archive' | 'restore' | 'publish' | 'close' | 'reopen'
+export const companyJobLifecycle = (organization: string, id: string, action: CompanyJobAction, body: unknown) =>
   request<{ jobIds: string[]; replayed: boolean }>(`${base(organization)}/${encodeURIComponent(id)}/${action}`, 'POST', body)

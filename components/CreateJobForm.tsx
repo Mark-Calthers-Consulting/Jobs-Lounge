@@ -1334,7 +1334,7 @@ const CreateJobFormContent = ({
                             )
                         })}
                     </div>
-                </fieldset> : <p className="rounded-lg bg-blue-50 p-4 text-sm text-[#003b6d]">Saved privately as a draft. Publishing and applicant review are not available yet.</p>}
+                </fieldset> : <p className="rounded-lg bg-blue-50 p-4 text-sm text-[#003b6d]">{initialJob ? 'Saving changes preserves this vacancy’s current status.' : 'Save a private draft, then publish from Jobs when you are ready.'}</p>}
 
                 {submissionError ? (
                     <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">

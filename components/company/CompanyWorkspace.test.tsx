@@ -21,7 +21,7 @@ describe('company workspace access', () => {
     mount()
     expect(await screen.findByRole('heading', { name: 'Company overview' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Jobs' })).toHaveAttribute('href', '/company/org-one/jobs')
-    expect(screen.getByText(/Drafts are private/)).toBeInTheDocument()
+    expect(screen.getByText(/Public company recruitment is paused/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Applicants' })).toHaveAttribute('href', '/company/org-one/applications')
     expect(screen.queryByRole('link', { name: /Emails|Analytics|Candidates/ })).not.toBeInTheDocument()
   })

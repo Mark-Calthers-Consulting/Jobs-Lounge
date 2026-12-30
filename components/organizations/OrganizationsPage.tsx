@@ -302,9 +302,10 @@ export default function OrganizationsPage() {
               </p>
               <CompanyDetails details={entity.details} />
               {company?.kind === 'external' ? <Link className="my-6 inline-block font-semibold text-[#003b6d] underline" href={`/admin-center/organizations/${company._id}/jobs`}>View company vacancies (read only)</Link> : null}
+              {company?.kind === 'external' ? <Link className="my-6 ml-4 inline-block font-semibold text-[#003b6d] underline" href={`/admin-center/organizations/${company._id}/applications`}>View company applicants (read only)</Link> : null}
               <p className="mt-4 text-sm text-slate-600">
                 CAC information is submitted for manual review, not automatic verification. Approval
-                grants free pilot access. Company jobs remain private drafts until publishing is released.
+                grants free pilot access. Company workspaces and public recruitment are controlled separately in Settings.
               </p>
               {request?.requester ? (
                 <p className="mt-4 text-sm">
@@ -429,8 +430,8 @@ export default function OrganizationsPage() {
             <p className="mb-3 break-words font-semibold">{decision?.name}</p>
             <p>
               {decision?.action === 'approve'
-                ? 'Approve the frozen company details and create one owner membership. Access is free, has no automatic expiry and does not include recruitment tools yet.'
-                : 'This explanation is visible to the company owner. Their separate candidate account will remain unchanged.'}
+                ? 'Approve these company details and create one owner membership. Free pilot access has no automatic expiry. Workspace and public recruitment availability are controlled separately.'
+                : decision?.action === 'suspend' ? 'This hides the company’s jobs, stops applications and blocks owner workspace access. Records and job statuses are retained. This explanation is visible to the owner; their candidate account is unchanged.' : decision?.action === 'reactivate' ? 'Workspace access returns when enabled. Existing Open vacancies resume publicly only when both recruitment switches permit it. Drafts, closed and archived jobs stay private. This explanation is visible to the owner.' : 'This explanation is visible to the company owner. Their separate candidate account will remain unchanged.'}
             </p>
             {decision?.action !== 'approve' ? (
               <label className="mt-4 grid gap-2">

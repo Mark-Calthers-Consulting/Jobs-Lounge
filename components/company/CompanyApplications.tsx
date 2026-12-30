@@ -16,29 +16,29 @@ import styles from './Company.module.css'
 
 const filterFields = ['search', 'jobId', 'status', 'priority', 'appliedFrom', 'appliedTo', 'education', 'experienceMin', 'experienceMax', 'sort'] as const
 
-export default function CompanyApplications({ organizationId }: { organizationId: string }) {
+export default function CompanyApplications({ organizationId, oversight = false }: { organizationId: string; oversight?: boolean }) {
   const parameters = useSearchParams()
   const filters = Object.fromEntries(filterFields.map((key) => [key, parameters.get(key) || undefined])) as CompanyApplicationFilters
-  const path = `/company/${organizationId}/applications`
+  const path = `${oversight ? '/admin-center/organizations' : '/company'}/${organizationId}/applications`
   const applied = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)]))
   const href = `${path}${applied.size ? `?${applied}` : ''}`
   return <section aria-labelledby="company-applicants-heading" className={styles.review}>
     <h1 id="company-applicants-heading" className={styles.title}>Applicants</h1>
     <p className={styles.subtitle}>Review applications to this company’s vacancies.</p>
-    <ApplicationFilters key={applied.toString()} organizationId={organizationId} filters={filters} path={path} />
-    <ApplicationResults key={`${organizationId}:${applied}`} organizationId={organizationId} filters={filters} href={href} />
+    <ApplicationFilters key={applied.toString()} organizationId={organizationId} filters={filters} path={path} oversight={oversight} />
+    <ApplicationResults key={`${organizationId}:${applied}`} organizationId={organizationId} filters={filters} href={href} oversight={oversight} />
   </section>
 }
 
-function ApplicationFilters({ organizationId, filters, path }: { organizationId: string; filters: CompanyApplicationFilters; path: string }) {
+function ApplicationFilters({ organizationId, filters, path, oversight }: { organizationId: string; filters: CompanyApplicationFilters; path: string; oversight: boolean }) {
   const user = useUser().data
   const router = useRouter()
   const [vacancySearch, setVacancySearch] = useState('')
   const [vacancyPage, setVacancyPage] = useState(1)
   const [jobId, setJobId] = useState(filters.jobId || '')
   const { timeZone } = usePlatformSettings()
-  const vacancies = useQuery({ queryKey: [...companyReviewKey(user?._id, organizationId), 'vacancies', vacancySearch, vacancyPage, jobId],
-    queryFn: () => companyApplicationVacancies(organizationId, { search: vacancySearch, page: vacancyPage, selectedJobId: jobId || undefined }),
+  const vacancies = useQuery({ queryKey: [...companyReviewKey(user?._id, organizationId, oversight), 'vacancies', vacancySearch, vacancyPage, jobId],
+    queryFn: () => companyApplicationVacancies(organizationId, { search: vacancySearch, page: vacancyPage, selectedJobId: jobId || undefined }, oversight),
     enabled: Boolean(user), retry: companyReviewRetry })
   const options = vacancies.data?.jobs ?? []
   const selected = vacancies.data?.selected
@@ -89,7 +89,7 @@ function ApplicationFilters({ organizationId, filters, path }: { organizationId:
   </form>
 }
 
-function ApplicationResults({ organizationId, filters, href }: { organizationId: string; filters: CompanyApplicationFilters; href: string }) {
+function ApplicationResults({ organizationId, filters, href, oversight }: { organizationId: string; filters: CompanyApplicationFilters; href: string; oversight: boolean }) {
   const user = useUser().data
   const { timeZone } = usePlatformSettings()
   const router = useRouter()
@@ -100,11 +100,11 @@ function ApplicationResults({ organizationId, filters, href }: { organizationId:
   const [hiredOn, setHiredOn] = useState('')
   const [message, setMessage] = useState('')
   const { bulk, refresh } = useCompanyReviewMutations(organizationId)
-  const key = companyReviewKey(user?._id, organizationId)
+  const key = companyReviewKey(user?._id, organizationId, oversight)
   const list = useQuery({ queryKey: [...key, 'list', filters, cursors.at(-1)],
-    queryFn: () => companyApplications(organizationId, { ...filters, limit: 20, cursor: cursors.at(-1) }),
+    queryFn: () => companyApplications(organizationId, { ...filters, limit: 20, cursor: cursors.at(-1) }, oversight),
     enabled: Boolean(user), retry: companyReviewRetry, refetchInterval: 30000 })
-  const counts = useQuery({ queryKey: [...key, 'counts', filters], queryFn: () => companyApplicationCounts(organizationId, filters),
+  const counts = useQuery({ queryKey: [...key, 'counts', filters], queryFn: () => companyApplicationCounts(organizationId, filters, oversight),
     enabled: Boolean(user), retry: companyReviewRetry, refetchInterval: 30000 })
   const changeStage = (status?: ApplicationStatus) => {
     const params = new URLSearchParams(href.split('?')[1])
@@ -122,23 +122,23 @@ function ApplicationResults({ organizationId, filters, href }: { organizationId:
     {counts.isError && !list.isError ? <p role="alert" className={styles.error}>Stage totals could not be loaded. <button type="button" className="underline" onClick={() => void counts.refetch()}>Retry stage totals</button></p> : null}
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        {!list.isPending && !list.isError && rows.length ? <label className="flex items-center gap-2"><input type="checkbox" checked={visibleSelected.length === rows.length} onChange={(event) => setSelected(event.target.checked ? rows.map((row) => row.applicationId) : [])} />Select this page</label> : null}
+        {!oversight && !list.isPending && !list.isError && rows.length ? <label className="flex items-center gap-2"><input type="checkbox" checked={visibleSelected.length === rows.length} onChange={(event) => setSelected(event.target.checked ? rows.map((row) => row.applicationId) : [])} />Select this page</label> : null}
         <p role="status">{visibleSelected.length ? `${visibleSelected.length} selected on this page` : 'Applications to this company only'}</p>
-        {!list.isError && visibleSelected.length ? <label className="flex items-center gap-2">Move selected to<select aria-label="Move selected applications to" className={styles.input} value="" disabled={bulk.isPending} onChange={(event) => {
+        {!oversight && !list.isError && visibleSelected.length ? <label className="flex items-center gap-2">Move selected to<select aria-label="Move selected applications to" className={styles.input} value="" disabled={bulk.isPending} onChange={(event) => {
           if (!event.target.value) return
           bulk.reset(); setHiredOn(hireDateToday(timeZone))
           setDecision({ status: event.target.value as ApplicationStatus, applications: visibleSelected.map((row) => ({ applicationId: row.applicationId, workflowVersion: row.workflowVersion })) })
         }}><option value="">Choose stage</option>{STAGES.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select></label> : null}
       </div>
-      <button type="button" className={styles.secondary} disabled={list.isFetching} onClick={() => void refresh()}>Refresh applications</button>
+      <button type="button" className={styles.secondary} disabled={list.isFetching} onClick={() => { if (oversight) { void list.refetch(); void counts.refetch() } else void refresh() }}>Refresh applications</button>
     </div>
     {list.isPending ? <div role="status" className="space-y-3"><span className="sr-only">Loading applications</span>{[1, 2, 3].map((n) => <div key={n} className="h-24 animate-pulse rounded-xl bg-slate-100" />)}</div>
       : list.isError ? <p role="alert" className={`${styles.notice} ${styles.error}`}>{list.error.message} <button type="button" className="underline" onClick={() => void list.refetch()}>Try again</button></p>
-      : !rows.length ? <div className={styles.panel}><h2 className={styles.heading}>No applications{Object.values(filters).some(Boolean) ? ' match these filters' : ' yet'}</h2><p className={styles.subtitle}>{Object.values(filters).some(Boolean) ? 'Clear or adjust your filters to see more applications. ' : ''}Company vacancies are still private drafts. New applications will become available when company publishing is released.</p></div>
+      : !rows.length ? <div className={styles.panel}><h2 className={styles.heading}>No applications{Object.values(filters).some(Boolean) ? ' match these filters' : ' yet'}</h2><p className={styles.subtitle}>{Object.values(filters).some(Boolean) ? 'Clear or adjust your filters to see more applications. ' : ''}Applications appear here when candidates apply to published vacancies.</p></div>
       : <div className="grid gap-3">{rows.map((row) => <article key={row.applicationId} className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-white p-4">
-          <input type="checkbox" className="mt-1 size-4 shrink-0" aria-label={`Select ${row.name || 'unnamed candidate'}`} checked={selected.includes(row.applicationId)} onChange={(event) => setSelected((ids) => event.target.checked ? [...ids, row.applicationId] : ids.filter((id) => id !== row.applicationId))} />
+          {!oversight ? <input type="checkbox" className="mt-1 size-4 shrink-0" aria-label={`Select ${row.name || 'unnamed candidate'}`} checked={selected.includes(row.applicationId)} onChange={(event) => setSelected((ids) => event.target.checked ? [...ids, row.applicationId] : ids.filter((id) => id !== row.applicationId))} /> : null}
           <div className="min-w-0 flex-1"><div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0"><h2 className="text-lg font-semibold wrap-break-word"><Link className="text-[#003b6d] hover:underline" href={`/company/${organizationId}/applications/${row.applicationId}?returnTo=${encodeURIComponent(href)}`}>{row.name || 'Unnamed candidate'}</Link></h2>
+            <div className="min-w-0"><h2 className="text-lg font-semibold wrap-break-word"><Link className="text-[#003b6d] hover:underline" href={`${href.split("?")[0]}/${row.applicationId}?returnTo=${encodeURIComponent(href)}`}>{row.name || 'Unnamed candidate'}</Link></h2>
               <p className="mt-1 text-sm text-slate-600 wrap-break-word">{row.title} · {row.location}</p></div>
             <div className="flex flex-wrap items-center gap-2"><StatusBadge status={row.status} />{row.priority ? <span className="text-sm font-semibold text-amber-800">Priority</span> : null}<AcademicAssessmentBadge result={row.academicAssessment?.result} /></div>
           </div><div className="mt-3 flex flex-wrap justify-between gap-3 text-sm text-slate-600">
@@ -152,7 +152,7 @@ function ApplicationResults({ organizationId, filters, href }: { organizationId:
       <span>Page {cursors.length}</span>
       <button type="button" className={styles.secondary} disabled={!list.data?.pageInfo.hasNextPage || list.isFetching} onClick={() => { if (list.data?.pageInfo.nextCursor) setCursors((values) => [...values, list.data.pageInfo.nextCursor!]); setSelected([]) }}>Next</button>
     </nav> : null}
-    <Modal isOpen={Boolean(decision)} size="compact" title="Update selected applications?" disabled={bulk.isPending}
+    <Modal isOpen={!oversight && Boolean(decision)} size="compact" title="Update selected applications?" disabled={bulk.isPending}
       actionLabel={bulk.isPending ? 'Saving…' : 'Confirm stage change'} actionDisabled={decision?.status === 'hired' && !hiredOn}
       onClose={closeDecision} onSubmit={() => {
         if (!decision) return

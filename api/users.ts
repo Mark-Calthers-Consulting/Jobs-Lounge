@@ -22,6 +22,7 @@ export const getSavedJobs = async (page = 1, limit = 20): Promise<PaginatedRespo
     const res = await fetch(`${apiPath('/users/me/saved-jobs')}?${params}`, {
         method: 'GET',
         credentials: 'include',
+        cache: 'no-store',
     })
 
     if (res.status === 401) return null

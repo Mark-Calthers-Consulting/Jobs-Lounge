@@ -44,7 +44,7 @@ export default function CompanyWorkspace({ organizationId, mode = 'overview', jo
       {([['overview', '', 'Overview'], ['jobs', '/jobs', 'Jobs'], ['applications', '/applications', 'Applicants'], ['details', '/details', 'Company details']] as const).map(([key, path, label]) => <Link key={key} href={`${base}${path}`} aria-current={mode === key || key === 'jobs' && ['create', 'edit'].includes(mode) || key === 'applications' && mode === 'review' ? 'page' : undefined} className="rounded-md px-3 py-2 aria-[current=page]:bg-blue-50">{label}</Link>)}
       <Link className="px-3 py-2" href="/company">My companies</Link>
     </nav>
-    <p className={`${styles.notice} ${styles.workspaceNotice}`}>Free pilot · Drafts are private. Public publishing and new company applications are not available yet.</p>
+    <p className={`${styles.notice} ${styles.workspaceNotice}`}>Free pilot · {bootstrap.data.publishingEnabled ? 'Drafts stay private until you publish. Open vacancies accept applications on Jobs Lounge.' : 'Public company recruitment is paused. Draft management and applicant review remain available. Open vacancies return when recruitment resumes.'}</p>
     {mode === 'applications' ? <CompanyApplications key={`${user?._id}:${organizationId}`} organizationId={organizationId} /> : mode === 'review' && applicationId ? <CompanyApplicationReview key={`${user?._id}:${organizationId}:${applicationId}`} organizationId={organizationId} applicationId={applicationId} /> : ['create', 'edit'].includes(mode) ? job.data?.deletedAt ? <p role="alert">Restore this draft from Jobs before editing it.</p> : <CreateJobForm key={`${organizationId}:${jobId || 'new'}`} initialJob={job.data} companyWorkspace={{
       company: { name: org.details.legalName, website: org.details.website }, returnPath: `${base}/jobs`,
       save: async (data, locations) => {
@@ -58,7 +58,7 @@ export default function CompanyWorkspace({ organizationId, mode = 'overview', jo
       },
     }} /> : <>
       <h1 className={styles.title}>{mode === 'overview' ? 'Company overview' : mode === 'details' ? 'Company details' : 'Jobs'}</h1>
-      {mode === 'details' ? <div className={styles.panel}><CompanyDetails details={org.details} /></div> : <CompanyJobDirectory key={organizationId} organizationId={organizationId} overview={mode === 'overview'} />}
+      {mode === 'details' ? <div className={styles.panel}><CompanyDetails details={org.details} /></div> : <CompanyJobDirectory key={organizationId} organizationId={organizationId} publishingEnabled={bootstrap.data.publishingEnabled === true} overview={mode === 'overview'} />}
     </>}
   </div>
 }

@@ -10,6 +10,7 @@ import JobDetailContent from '@/components/JobDetailContent'
 import type { ApiSuccess, Job, JobPageProps } from '@/types/types'
 
 import JobActions from './JobActions'
+import PublicVacancyRefresh from '@/components/PublicVacancyRefresh'
 
 const getSingleJob = async (id: string): Promise<Job> => {
     const res = await fetch(
@@ -32,6 +33,7 @@ const JobPage = async ({ params }: JobPageProps) => {
 
     return (
         <section aria-label={`${job.title} vacancy`}>
+            <PublicVacancyRefresh />
             <JobDetailContent
                 job={job}
                 backHref="/vacancies"

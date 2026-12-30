@@ -38,7 +38,7 @@ export const employerFaqs = [
   },
   {
     question: 'What will the employer workspace include?',
-    answer: 'Approved pilot companies can view their company details and access status. Private vacancy draft preparation is enabled in stages during the pilot. Public publishing, applicant review, shortlisting and employee invitations are not available yet.',
+    answer: 'Approved pilot companies can create vacancies and review applications when workspaces are enabled. Publishing and new applications also require public company recruitment to be enabled. Employee invitations and paid subscriptions are not available yet.',
   },
   {
     question: 'Will other employers be able to see my applicants?',
@@ -222,7 +222,7 @@ export default function EmployerLandingPage() {
               <div>
                 <p className={styles.eyebrow}>Employer access &amp; pricing</p>
                 <h2 id="employer-access-heading">Let&apos;s find the right<br />setup for your hiring.</h2>
-                <p>Request free pilot access, subject to MCC review. Approved companies can view their status and, when enabled, prepare private vacancy drafts. Public publishing comes later.</p>
+                <p>Request free pilot access, subject to MCC review. Approved companies can manage vacancies and applicants when recruitment access is enabled.</p>
                 <Link href="/company/register" className={styles.button}>Request company access <span className={styles.buttonIcon}><PiArrowUpRightBold aria-hidden="true" /></span></Link>
               </div>
               <div className={styles.accessAside}>

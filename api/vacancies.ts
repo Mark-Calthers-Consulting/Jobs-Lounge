@@ -37,7 +37,7 @@ export const fetchVacancies = async (
     const queryString = params.toString()
     const res = await fetch(
         `${apiPath('/jobs')}${queryString ? `?${queryString}` : ""}`,
-        { signal },
+        { signal, cache: 'no-store' },
     )
     return readApiResponse<PaginatedResponse<Job>>(res, 'Failed to fetch vacancies')
 }
@@ -45,7 +45,7 @@ export const fetchVacancies = async (
 export const fetchJobFilterOptions = async (
     signal?: AbortSignal,
 ): Promise<JobFilterOptions> => {
-    const res = await fetch(apiPath('/jobs/filter-options'), { signal })
+    const res = await fetch(apiPath('/jobs/filter-options'), { signal, cache: 'no-store' })
     const result = await readApiResponse<ApiSuccess<JobFilterOptions>>(
         res,
         'Failed to load vacancy filters',
@@ -56,7 +56,7 @@ export const fetchJobFilterOptions = async (
 export const fetchFeaturedJobs = async (
     signal?: AbortSignal,
 ): Promise<Job[]> => {
-    const res = await fetch(apiPath('/jobs/featured'), { signal })
+    const res = await fetch(apiPath('/jobs/featured'), { signal, cache: 'no-store' })
     const result = await readApiResponse<ApiSuccess<Job[]>>(
         res,
         'Failed to load latest vacancies',
@@ -68,6 +68,7 @@ export const saveJob = async (jobId: string): Promise<SavedJobMutation> => {
     const res = await csrfFetch(apiPath(`/users/me/${encodeURIComponent(jobId)}/save`), {
         method: 'POST',
         credentials: 'include',
+        cache: 'no-store',
         body: JSON.stringify(jobId)
     })
 
@@ -79,6 +80,7 @@ export const unsaveJob = async (jobId: string): Promise<SavedJobMutation> => {
     const res = await csrfFetch(apiPath(`/users/me/${encodeURIComponent(jobId)}/save`), {
         method: 'DELETE',
         credentials: 'include',
+        cache: 'no-store',
         body: JSON.stringify(jobId)
     })
 
@@ -89,6 +91,7 @@ export const unsaveJob = async (jobId: string): Promise<SavedJobMutation> => {
 export const checkApplicationStatus = async (jobId: string): Promise<boolean> => {
     const res = await fetch(apiPath(`/jobs/${encodeURIComponent(jobId)}/application-status`), {
         credentials: 'include',
+        cache: 'no-store',
     })
     const vacancies = await readApiResponse<ApiSuccess<boolean>>(
         res,
@@ -100,6 +103,7 @@ export const checkApplicationStatus = async (jobId: string): Promise<boolean> =>
 export const getRecommendedJobs = async (): Promise<RecommendedJob[]> => {
     const res = await fetch(apiPath('/jobs/recommended'), {
         credentials: 'include',
+        cache: 'no-store',
     })
     const recommended = await readApiResponse<ApiSuccess<RecommendedJob[]>>(res, 'Failed to get recommended jobs')
     return recommended.data
