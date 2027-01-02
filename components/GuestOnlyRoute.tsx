@@ -23,7 +23,7 @@ const GuestOnlyRoute = ({ area, children, nextPath }: GuestOnlyRouteProps) => {
 
   useEffect(() => {
     if (!isPending && !isError && user) {
-      const permittedNext = user.role !== 'organization-manager' || Boolean(nextPath && hasStaffPermission(user.role, permissionForAdminPath(nextPath.split('?')[0].split('#')[0])))
+      const permittedNext = user.role !== 'organization-manager' || Boolean(nextPath && hasStaffPermission(user, permissionForAdminPath(nextPath.split('?')[0].split('#')[0])))
       const destination = nextPath && roleCanAccessArea(user.role, area) && permittedNext
         ? nextPath
         : landingPageForRole(user.role)

@@ -117,6 +117,9 @@ const PersonalSettings = () => {
                             <FiShield aria-hidden="true" className="text-[#184aa2]" />
                             <p className="font-semibold text-gray-950">{roleLabel(user.role)}</p>
                         </div>
+                        {user.organizationManagementEnabled && ['admin', 'recruiter'].includes(user.role) ? (
+                            <p className="mt-2 text-sm text-[#003B6D]">Additional access: Organization management</p>
+                        ) : null}
                         <ul className="mt-3 grid gap-2 text-sm text-gray-600 sm:grid-cols-2">
                             {permissionsFor(user.role).map((permission) => (
                                 <li key={permission} className="flex items-start gap-2">

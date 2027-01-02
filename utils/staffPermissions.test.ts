@@ -3,6 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { hasStaffPermission, permissionForAdminPath } from './staffPermissions'
 
 describe('staff permissions', () => {
+  it.each(['admin', 'recruiter'] as const)('adds organization management without changing %s permissions', (role) => {
+    const staff = { role, organizationManagementEnabled: true }
+    expect(hasStaffPermission(staff, 'organizations:manage')).toBe(true)
+    expect(hasStaffPermission({ role }, 'organizations:manage')).toBe(false)
+    for (const permission of ['team:manage', 'team-emails:send', 'announcements:manage', 'applications:analytics', 'applications:review', 'jobs:manage', 'jobs:feature', 'candidates:view'] as const)
+      expect(hasStaffPermission(staff, permission)).toBe(hasStaffPermission(role, permission))
+    for (const role of ['user', 'employer'] as const)
+      expect(hasStaffPermission({ role, organizationManagementEnabled: true }, 'organizations:manage')).toBe(false)
+  })
   it('gives Organization Managers only organization administration and common staff access', () => {
     expect(hasStaffPermission('organization-manager', 'organizations:manage')).toBe(true)
     expect(hasStaffPermission('super-admin', 'organizations:manage')).toBe(true)

@@ -7,6 +7,7 @@ import {
     useResendStaffInvitation,
     useUpdateStaffRole,
     useUpdateStaffSuspension,
+    useUpdateStaffOrganizationAccess,
 } from '@/hooks/useAdmin'
 import { useUser } from '@/hooks/useUsers'
 import type { CreateStaffPayload, StaffMember } from '@/types/types'
@@ -94,6 +95,8 @@ const TeamPageTable = () => {
         role: 'admin' | 'recruiter' | 'organization-manager'
     } | null>(null)
     const [pendingCancellation, setPendingCancellation] = useState<StaffMember | null>(null)
+    const [pendingOrganizationAccess, setPendingOrganizationAccess] = useState<StaffMember | null>(null)
+    const [organizationAccessError, setOrganizationAccessError] = useState<string | null>(null)
     const [pendingSuspension, setPendingSuspension] = useState<{
         member: StaffMember
         suspended: boolean
@@ -104,6 +107,7 @@ const TeamPageTable = () => {
     const resendMutation = useResendStaffInvitation()
     const cancelInvitationMutation = useCancelStaffInvitation()
     const suspensionMutation = useUpdateStaffSuspension()
+    const organizationAccessMutation = useUpdateStaffOrganizationAccess()
 
     useEffect(() => {
         const timeout = window.setTimeout(() => {
@@ -215,6 +219,22 @@ const TeamPageTable = () => {
             setPendingSuspension(null)
         } catch (error) {
             toast.error(error instanceof Error ? error.message : 'Unable to update staff access.')
+        }
+    }
+
+    const confirmOrganizationAccess = async () => {
+        if (!pendingOrganizationAccess) return
+        setOrganizationAccessError(null)
+        try {
+            await organizationAccessMutation.mutateAsync({
+                userId: pendingOrganizationAccess._id,
+                enabled: !pendingOrganizationAccess.organizationManagementEnabled,
+                revision: pendingOrganizationAccess.organizationManagementRevision ?? 0,
+            })
+            toast.success('Organization management access updated. Existing sessions have been signed out.')
+            setPendingOrganizationAccess(null)
+        } catch (error) {
+            setOrganizationAccessError(error instanceof Error ? error.message : 'Unable to update organization management access.')
         }
     }
 
@@ -419,6 +439,28 @@ const TeamPageTable = () => {
                 )}
             />
 
+            <Modal
+                isOpen={Boolean(pendingOrganizationAccess)}
+                onClose={() => { if (!organizationAccessMutation.isPending) setPendingOrganizationAccess(null) }}
+                onSubmit={() => void confirmOrganizationAccess()}
+                title={pendingOrganizationAccess?.organizationManagementEnabled ? 'Remove organization management?' : 'Grant organization management?'}
+                actionLabel={organizationAccessMutation.isPending ? 'Updating…' : pendingOrganizationAccess?.organizationManagementEnabled ? 'Remove access' : 'Grant access'}
+                actionTone={pendingOrganizationAccess?.organizationManagementEnabled ? 'danger' : 'default'}
+                disabled={organizationAccessMutation.isPending}
+                size="compact"
+                body={pendingOrganizationAccess ? (
+                    <div className="space-y-4 text-sm text-gray-200">
+                        <p>{pendingOrganizationAccess.name} will keep their {roleLabel(pendingOrganizationAccess.role)} role and dashboard.</p>
+                        <p>{pendingOrganizationAccess.organizationManagementEnabled
+                            ? 'They will no longer be able to manage external companies or inspect their recruitment.'
+                            : 'They can approve company requests, manage company access and inspect recruitment. They cannot edit recruitment on a company’s behalf.'}</p>
+                        <p>Their existing sessions will be signed out.</p>
+                        {organizationAccessError ? <p role="alert" className="text-red-200">{organizationAccessError}</p> : null}
+                    </div>
+                ) : undefined}
+                footer={<button type="button" disabled={organizationAccessMutation.isPending} onClick={() => setPendingOrganizationAccess(null)} className="w-full rounded-md border border-gray-500 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60">Cancel</button>}
+            />
+
             {isLoading ? <p role="status" className="p-4">Loading team members…</p> : null}
             {isError ? (
                 <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-red-800">
@@ -467,6 +509,25 @@ const TeamPageTable = () => {
                                                     <option value="organization-manager">Organization Manager</option>
                                                 </select>
                                             ) : roleLabel(member.role)}
+                                            {(member.role === 'admin' || member.role === 'recruiter') && currentUser?.role === 'super-admin' ? (
+                                                <label className="mt-3 flex items-center gap-2 text-sm text-gray-700">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={member.organizationManagementEnabled === true}
+                                                        disabled={organizationAccessMutation.isPending}
+                                                        aria-label={`Organization management for ${member.name}`}
+                                                        onChange={() => {
+                                                            setPendingRole(null)
+                                                            setPendingCancellation(null)
+                                                            setPendingSuspension(null)
+                                                            setOrganizationAccessError(null)
+                                                            setPendingOrganizationAccess(member)
+                                                        }}
+                                                        className="h-4 w-4 accent-[#003B6D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                                                    />
+                                                    Organization management
+                                                </label>
+                                            ) : null}
                                         </td>
                                         <td className="p-4">
                                             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${

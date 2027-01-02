@@ -155,6 +155,7 @@ export type User = {
   residentialAddress?: string
   applicationCount?: number
   role: UserRole
+  organizationManagementEnabled?: boolean
   lastLogin?: {
     at?: string
     ip?: string
@@ -199,7 +200,7 @@ export type WeeklyApplicationLimit = {
   timeZone: string
 }
 
-export type AuthUser = Pick<User, '_id' | 'name' | 'email' | 'emailVerified' | 'role'>
+export type AuthUser = Pick<User, '_id' | 'name' | 'email' | 'emailVerified' | 'role' | 'organizationManagementEnabled'>
 
 export type LoginPayload = {
   email: string
@@ -897,6 +898,8 @@ export type StaffMember = {
   email: string
   telephone: string
   role: Extract<UserRole, 'admin' | 'recruiter' | 'super-admin' | 'organization-manager'>
+  organizationManagementEnabled?: boolean
+  organizationManagementRevision?: number
   setupStatus: 'active' | 'invited' | 'suspended'
   suspendedAt: string | null
   lastLoginAt: string | null

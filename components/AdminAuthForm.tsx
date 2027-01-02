@@ -62,7 +62,7 @@ const AdminAuthForm = ({
             }
 
             toast.success('Signed in.', { id: toastId })
-            const managerNext = nextPath && hasStaffPermission(data.role, permissionForAdminPath(nextPath.split('?')[0].split('#')[0])) ? nextPath : undefined
+            const managerNext = nextPath && hasStaffPermission(data, permissionForAdminPath(nextPath.split('?')[0].split('#')[0])) ? nextPath : undefined
             router.replace(data.role === 'organization-manager' ? managerNext || landingPageForRole(data.role) : nextPath || '/admin-center')
 
         } catch (error) {

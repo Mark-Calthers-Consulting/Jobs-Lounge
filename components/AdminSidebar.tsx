@@ -135,7 +135,7 @@ const AdminSidebar = () => {
                 {menuItems.filter((item) => (
                     item.href === '/admin-center/emails'
                         ? user?.role === 'super-admin' || (['admin', 'recruiter'].includes(user?.role || '') && featureSettings.data?.candidateEmail?.enabled === true)
-                        : hasStaffPermission(user?.role, item.permission)
+                        : hasStaffPermission(user, item.permission)
                 )).map((item) => {
                     const isActive = item.href === '/admin-center'
                         ? pathname === item.href

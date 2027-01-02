@@ -1,6 +1,7 @@
 import { cancelScheduledTeamEmail, cancelStaffInvitation, createStaffMember, deleteAdminJob, deleteCandidateAccount, fetchAdminCandidate, fetchAdminDashboard, fetchAdminJob, fetchAdminJobs, fetchAdminJobUploaders, fetchAllUsers, fetchCandidateApplications, fetchCandidateEmailHistory, fetchCandidateEmailRecipients, fetchCandidateFilterOptions, fetchJobCandidates, fetchTeamEmailHistory, fetchTeamEmailRecipients, fetchTeamMembers, permanentlyDeleteAdminJob, queueCandidateEmail, queueTeamEmail, resendStaffInvitation, restoreAdminJob, signOutAllTeamMembers, type TeamFilters, updateAdminJob, updateAdminJobStatus, updateStaffRole, updateStaffSuspension } from "@/api/admin"
 import { AdminJobListFilters, CandidateEmailRecipientFilters, CandidateListFilters, Job, PaginatedResponse, StaffMember, TeamEmailRecipientFilters, User } from "@/types/types"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { updateStaffOrganizationAccess } from '@/api/admin'
 
 
 export const useAdminDashboard = () => {
@@ -54,6 +55,14 @@ export const useUpdateStaffRole = () => {
     return useMutation({
         mutationFn: updateStaffRole,
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['teamMembers'] }),
+    })
+}
+
+export const useUpdateStaffOrganizationAccess = () => {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: updateStaffOrganizationAccess,
+        onSettled: () => queryClient.invalidateQueries({ queryKey: ['teamMembers'] }),
     })
 }
 

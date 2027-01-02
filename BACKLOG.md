@@ -166,6 +166,7 @@ Implemented foundation checklist (28 December 2026):
 - [x] Required CAC details, representative confirmation, normalized uniqueness, request withdrawal, rejected revisions and retained history.
 - [x] Organization/owner membership records and multi-company selection, without recruitment ownership migration.
 - [x] Super-admin-provisioned Organization Manager role, Organizations requests/companies directories, private notes and reasoned access decisions.
+- [x] Additional organization-management capability for selected MCC Admins/Recruiters, controlled only by Super-admin Team actions. Preserve primary roles/dashboards; retain standalone Organization Managers. Revisioned grants/revocations invalidate sessions and are audited transactionally. Request notifications and read-only recruitment/CV oversight recheck effective access.
 - [x] Revision/idempotency checks, transactional approval, shared-account deletion guards, private audits, persistent rate limits and deduplicated transactional notifications.
 - [x] Disabled-by-default enrollment switch and dry-run-first protected MCC bootstrap tooling.
 - [ ] Production rollout: deploy backend and restart every worker, reconcile indexes, select the existing Super-admin owner and dry-run/apply MCC bootstrap, deploy frontend, assign managers, smoke-test and enable requests.
@@ -193,7 +194,7 @@ and are not part of this deferred suggestion.
 - [x] Include eligible company vacancies in public discovery and candidate applications with organization-aware status, grouping, suspension and application-intake checks. Preserve existing MCC client names and workflows.
 - [x] Add owner-scoped applicant lists, application detail and existing review stages, including Hired and actual hire dates. Access follows the vacancy's organization, not a client-supplied ID or company name.
 - [x] Define and enforce application-context access to synchronized candidate details and submitted CVs. Do not expose unrelated applications, the global candidate directory or general current-profile/CV browsing.
-- [x] Extend read-only company recruitment oversight to Super-admins and Organization Managers without giving ordinary MCC Admins/Recruiters external access or granting external recruitment editing.
+- [x] Extend read-only company recruitment oversight to Super-admins, Organization Managers and explicitly selected MCC Admins/Recruiters without giving unselected staff external access or granting external recruitment editing.
 - [ ] Review every application/document, notification, worker, public lookup and cache path before release. Preserve platform account/application transactional emails; do not add employer email composers, MCC template access or bulk candidate messaging.
 - [ ] Test two companies plus MCC, direct API bypasses, suspension and permission races, candidate access, historical submissions and unchanged MCC recruitment. Payments, invitations and external analytics/exports remain separate releases.
 
@@ -209,6 +210,7 @@ Confirmed platform oversight direction (28 December 2026):
 
 - Authorized MCC platform staff must be able to see all organizations and their business/recruitment records. This is explicit platform access, not permission for every MCC staff member or any external company owner.
 - **Organization Manager** is implemented as a separate MCC staff role for company access administration, alongside the Super-admin. It is separate from company membership roles and does not inherit MCC recruiter or email permissions.
+- Additional organization management is also implemented as a Super-admin-assigned capability for individual MCC Admins and Recruiters, preserving their primary roles and dashboards. The grant never permits external recruitment editing or adds email/billing/global-settings access.
 - Platform oversight is distinct from conducting recruitment on a company's behalf. Do not infer permission to change application stages, add recruitment notes or make hiring decisions from cross-company visibility; delegated recruitment remains undecided.
 - Company access administration is implemented. Document access, recruitment viewing, exports and billing support still require explicitly scoped future interfaces; this foundation grants none of them. Visibility never includes plaintext passwords, authentication secrets or payment credentials.
 

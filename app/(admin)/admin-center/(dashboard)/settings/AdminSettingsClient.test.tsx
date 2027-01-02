@@ -8,6 +8,7 @@ let currentSection = ''
 let settingsLoading = false
 let settingsError = false
 let companyJobsEnabled = false
+let organizationManagementEnabled = false
 const signOutAll = vi.hoisted(() => vi.fn())
 const updateOrganization = vi.hoisted(() => vi.fn())
 const replaceRoute = vi.hoisted(() => vi.fn())
@@ -30,6 +31,7 @@ vi.mock('@/hooks/useUsers', () => ({
             email: 'ada@example.com',
             emailVerified: true,
             role: currentRole,
+            organizationManagementEnabled,
         },
         isLoading: false,
         isError: false,
@@ -86,6 +88,7 @@ vi.mock('sonner', () => ({
 
 describe('role-aware admin settings', () => {
     beforeEach(() => {
+        organizationManagementEnabled = false
         currentRole = 'admin'
         currentSection = ''
         settingsLoading = false
@@ -103,6 +106,14 @@ describe('role-aware admin settings', () => {
         expect(screen.getByText('Create vacancies')).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Change password' }))
             .toHaveAttribute('href', '/admin-center/settings/change-password')
+    })
+
+    it('shows organization management as additional access without granting global settings', () => {
+        organizationManagementEnabled = true
+        render(<AdminSettingsClient />)
+        expect(screen.getByText('Additional access: Organization management')).toBeInTheDocument()
+        expect(screen.getByText('Administrator')).toBeInTheDocument()
+        expect(screen.queryByRole('tab', { name: 'External organizations' })).not.toBeInTheDocument()
     })
 
     it('shows the Organization section only to a Super-admin', () => {

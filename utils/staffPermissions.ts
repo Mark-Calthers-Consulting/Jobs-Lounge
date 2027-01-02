@@ -47,9 +47,14 @@ const permissionsByRole: Partial<Record<UserRole, readonly StaffPermission[]>> =
 }
 
 export const hasStaffPermission = (
-  role: UserRole | undefined,
+  subject: UserRole | { role: UserRole; organizationManagementEnabled?: boolean } | null | undefined,
   permission: StaffPermission,
-) => Boolean(role && permissionsByRole[role]?.includes(permission))
+) => {
+  const role = typeof subject === 'string' ? subject : subject?.role
+  if (role && permissionsByRole[role]?.includes(permission)) return true
+  return permission === 'organizations:manage' && (role === 'admin' || role === 'recruiter') &&
+    typeof subject === 'object' && subject?.organizationManagementEnabled === true
+}
 
 export const permissionForAdminPath = (pathname: string): StaffPermission => {
   if (pathname === '/admin-center') return 'recruitment:dashboard'

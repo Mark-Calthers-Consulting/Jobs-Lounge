@@ -160,6 +160,18 @@ export const resendStaffInvitation = async (userId: string): Promise<void> => {
     await readApiResponse<ApiSuccess<null>>(res, 'Unable to resend staff invitation')
 }
 
+export const updateStaffOrganizationAccess = async ({ userId, ...payload }: {
+    userId: string
+    enabled: boolean
+    revision: number
+}): Promise<StaffMember> => {
+    const res = await csrfFetch(apiPath(`/admin/team/${encodeURIComponent(userId)}/organization-access`), {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    })
+    const result = await readApiResponse<ApiSuccess<StaffMember>>(res, 'Unable to update organization management access')
+    return result.data
+}
+
 export const cancelStaffInvitation = async (userId: string): Promise<void> => {
     const res = await csrfFetch(
         apiPath(`/admin/team/${encodeURIComponent(userId)}`),

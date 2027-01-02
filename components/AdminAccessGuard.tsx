@@ -24,7 +24,7 @@ const AdminAccessGuard = ({ children }: { children: React.ReactNode }) => {
     user
     && (emailRoute
       ? user.role === 'super-admin' || (['admin', 'recruiter'].includes(user.role) && featureSettings.data?.candidateEmail?.enabled === true)
-      : hasStaffPermission(user.role, permission)),
+      : hasStaffPermission(user, permission)),
   )
 
   useEffect(() => {
